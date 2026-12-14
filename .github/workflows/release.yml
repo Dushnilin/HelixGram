@@ -82,22 +82,94 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > TMessagesProj/release.keystore
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > TMessagesProj/release.keystore
+            echo "Release keystore decoded ($(stat -c%s TMessagesProj/release.keystore) bytes)"
+          else
+            echo "::warning::KEYSTORE_BASE64 not set; release APK will fall back to debug signing"
           fi
 
       - name: Build Release APK
         env:
           LOCAL_PROPERTIES: ${{ secrets.LOCAL_PROPERTIES }}
-          COMMIT_ID: ${{ github.sha }}
+          COMMIT_ID: ${{ github.ref_type == 'tag' && '' || github.sha }}
         run: |
           export BUILD_TIMESTAMP=$(date +%s)
           ./gradlew TMessagesProj:assembleRelease
+
+      - name: Stage & Verify Release APKs
+        run: |
+          mkdir -p release-assets
+          shopt -s nullglob
+          if [ "$NATIVE_TARGET" = "universal" ]; then
+            APKS=(TMessagesProj/build/outputs/apk/release/*-arm64-v8a.apk TMessagesProj/build/outputs/apk/release/*-universal.apk)
+          else
+            APKS=(TMessagesProj/build/outputs/apk/release/*.apk)
+          fi
+          if [ "${#APKS[@]}" -eq 0 ]; then
+            echo "No release APKs matched in TMessagesProj/build/outputs/apk/release/"
+            ls -la TMessagesProj/build/outputs/apk/release/
+            exit 1
+          fi
+          cp "${APKS[@]}" release-assets/
+
+          APKSIGNER="${ANDROID_HOME}/build-tools/36.0.0/apksigner"
+          CERT_SHA256=""
+          CERT_DN=""
+          for apk in release-assets/*.apk; do
+            echo "Verifying $apk"
+            CERT_OUT=$("$APKSIGNER" verify --print-certs "$apk")
+            echo "$CERT_OUT"
+            if [ -z "$CERT_SHA256" ]; then
+              RAW_SHA=$(echo "$CERT_OUT" | awk '/certificate SHA-256 digest:/ {print toupper($NF); exit}')
+              CERT_SHA256=$(echo "$RAW_SHA" | sed 's/../&:/g; s/:$//')
+              CERT_DN=$(echo "$CERT_OUT" | sed -n 's/.*certificate DN: //p' | head -n 1)
+            fi
+          done
+
+          (cd release-assets && sha256sum *.apk > SHA256SUMS.txt)
+          cat release-assets/SHA256SUMS.txt
+
+          if [ -f TMessagesProj/release.keystore ] && echo "$CERT_DN" | grep -qi "Android Debug"; then
+            echo "::error::Release keystore was decoded, yet APK was signed with Android Debug key! Check LOCAL_PROPERTIES secret."
+            exit 1
+          fi
+
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
+            TAG="release-${GITHUB_SHA::7}"
+          fi
+
+          APP_VER=$(awk -F= '/^APP_VERSION_NAME=/{print $2}' gradle.properties | tr -d '\r')
+          APP_CODE=$(awk -F= '/^APP_VERSION_CODE=/{print $2}' gradle.properties | tr -d '\r')
+          APP_PKG=$(awk -F= '/^APP_PACKAGE=/{print $2}' gradle.properties | tr -d '\r')
+
+          {
+            echo "## HelixGram ${TAG}"
+            echo ""
+            echo "- **Telegram base:** \`${APP_VER} (${APP_CODE})\`"
+            echo "- **Package ID:** \`${APP_PKG}\` (installs cleanly alongside official Telegram)"
+            echo "- **Signing certificate DN:** \`${CERT_DN}\`"
+            echo "- **Signing certificate SHA-256:** \`${CERT_SHA256}\`"
+            echo ""
+            echo "### Downloads"
+            echo ""
+            echo "- **\`*-arm64-v8a.apk\`** — recommended for modern 64-bit Android devices (smaller download)."
+            echo "- **\`*-universal.apk\`** — universal build supporting \`arm64-v8a\`, \`armeabi-v7a\`, \`x86\`, and \`x86_64\`."
+            echo ""
+            echo "### SHA-256 Checksums"
+            echo ""
+            echo '```text'
+            cat release-assets/SHA256SUMS.txt
+            echo '```'
+          } > release-assets/RELEASE_NOTES.md
 
       - name: Upload Release Artifacts
         uses: actions/upload-artifact@v7
         with:
           name: HelixGram-release-${{ env.NATIVE_TARGET }}
-          path: TMessagesProj/build/outputs/apk/release/*.apk
+          path: |
+            release-assets/*.apk
+            release-assets/SHA256SUMS.txt
           if-no-files-found: error
 
       - name: Publish GitHub Release
@@ -109,6 +181,13 @@ jobs:
           if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
             TAG="release-${GITHUB_SHA::7}"
           fi
-          gh release create "$TAG" TMessagesProj/build/outputs/apk/release/*.apk \
-            --title "HelixGram $TAG" \
-            --generate-notes
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" \
+              --title "HelixGram $TAG" \
+              --notes-file release-assets/RELEASE_NOTES.md
+            gh release upload "$TAG" release-assets/*.apk release-assets/SHA256SUMS.txt --clobber
+          else
+            gh release create "$TAG" release-assets/*.apk release-assets/SHA256SUMS.txt \
+              --title "HelixGram $TAG" \
+              --notes-file release-assets/RELEASE_NOTES.md
+          fi

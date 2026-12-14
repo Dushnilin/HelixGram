@@ -15,13 +15,13 @@ public class LauncherIconController {
             }
         }
 
-        setIcon(LauncherIcon.BLUE);
+        setIcon(LauncherIcon.HELIX);
     }
 
     public static boolean isEnabled(LauncherIcon icon) {
         Context ctx = ApplicationLoader.applicationContext;
         int i = ctx.getPackageManager().getComponentEnabledSetting(icon.getComponentName(ctx));
-        return i == PackageManager.COMPONENT_ENABLED_STATE_ENABLED || i == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && icon == LauncherIcon.BLUE;
+        return i == PackageManager.COMPONENT_ENABLED_STATE_ENABLED || i == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && icon == LauncherIcon.HELIX;
     }
 
     public static void setIcon(LauncherIcon icon) {
@@ -34,6 +34,8 @@ public class LauncherIconController {
     }
 
     public enum LauncherIcon {
+        HELIX("HelixIcon", R.drawable.ic_launcher_helix_background, R.drawable.ic_launcher_helix_foreground, R.string.AppIconHelix),
+        HELIX_DARK("HelixDarkIcon", R.drawable.ic_launcher_helix_dark_background, R.drawable.ic_launcher_helix_dark_foreground, R.string.AppIconHelixDark),
         DEFAULT("DefaultIcon", R.mipmap.ic_launcher_nagram, R.mipmap.icon_background_nagram, R.string.AppIconDefault),
         GOOGLE("GoogleIcon", R.mipmap.icon_background_google, R.mipmap.icon_foreground_google, R.string.AppIconGoogle),
         COLORFUL("ColorfulIcon", R.mipmap.icon_background_colorful, R.mipmap.icon_foreground_colorful, R.string.AppIconColorful),

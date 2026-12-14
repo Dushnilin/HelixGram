@@ -17,6 +17,7 @@ import tw.nekomimi.nekogram.DatacenterActivity;
 public class NekoAboutActivity extends BaseNekoSettingsActivity {
 
     private int sourceCodeRow;
+    private int releasesRow;
     private int datacenterStatusRow;
 
     @Override
@@ -24,6 +25,7 @@ public class NekoAboutActivity extends BaseNekoSettingsActivity {
         super.updateRows();
 
         sourceCodeRow = addRow();
+        releasesRow = addRow();
         datacenterStatusRow = addRow();
     }
 
@@ -36,6 +38,8 @@ public class NekoAboutActivity extends BaseNekoSettingsActivity {
     protected void onItemClick(View view, int position, float x, float y) {
         if (position == sourceCodeRow) {
             Browser.openUrl(getParentActivity(), "https://github.com/Dushnilin/HelixGram");
+        } else if (position == releasesRow) {
+            Browser.openUrl(getParentActivity(), "https://github.com/Dushnilin/HelixGram/releases");
         } else if (position == datacenterStatusRow) {
             presentFragment(new DatacenterActivity(0));
         }
@@ -58,6 +62,8 @@ public class NekoAboutActivity extends BaseNekoSettingsActivity {
                 TextSettingsCell textCell = (TextSettingsCell) holder.itemView;
                 if (position == sourceCodeRow) {
                     textCell.setTextAndValue(getString(R.string.SourceCode), "GitHub", true);
+                } else if (position == releasesRow) {
+                    textCell.setTextAndValue(getString(R.string.HelixReleases), "GitHub Releases", true);
                 } else if (position == datacenterStatusRow) {
                     textCell.setText(getString(R.string.DatacenterStatus), false);
                 }
