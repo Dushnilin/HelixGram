@@ -22,6 +22,10 @@ idea {
             file('jni/third_party/libyuv'),
             file('jni/third_party/openh264'),
             file('jni/third_party/xiph'),
+            file('jni/third_party/wamr'),
+            file('jni/third_party/libprisma'),
+            file('jni/third_party/boost-regex'),
+            file('jni/tgcalls'),
             file('jni/tlottie'),
             file('jni/voip/webrtc'),
             file('jni/sqlite')
@@ -32,7 +36,7 @@ idea {
 def buildTimestamp = System.getenv('BUILD_TIMESTAMP') ?: '0'
 def commitId = System.getenv('COMMIT_ID')
 def verName = "${APP_VERSION_NAME}${commitId?.take(7) ? "-${commitId.take(7)}" : ''}"
-def verCode = 101
+def verCode = 102
 
 def officialVer = APP_VERSION_NAME
 def officialCode = APP_VERSION_CODE
@@ -185,6 +189,11 @@ android {
             jniDebuggable = true
             multiDexEnabled = true
             signingConfig = signingConfigs.debug
+            buildConfigField 'String', 'BETA_URL', '""'
+            buildConfigField 'boolean', 'DEBUG_VERSION', 'true'
+            buildConfigField 'boolean', 'DEBUG_PRIVATE_VERSION', 'false'
+            buildConfigField 'boolean', 'BUNDLE', 'false'
+            buildConfigField 'int', 'VERSION_NUM', '0'
         }
 
         staging {
@@ -196,6 +205,11 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             matchingFallbacks = ['release', 'staging', 'debug']
             signingConfig = hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
+            buildConfigField 'String', 'BETA_URL', '""'
+            buildConfigField 'boolean', 'DEBUG_VERSION', 'false'
+            buildConfigField 'boolean', 'DEBUG_PRIVATE_VERSION', 'false'
+            buildConfigField 'boolean', 'BUNDLE', 'false'
+            buildConfigField 'int', 'VERSION_NUM', '4'
             firebaseCrashlytics {
                 mappingFileUploadEnabled = false
             }
@@ -210,6 +224,11 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             matchingFallbacks = ['release', 'staging', 'debug']
             signingConfig = hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
+            buildConfigField 'String', 'BETA_URL', '""'
+            buildConfigField 'boolean', 'DEBUG_VERSION', 'false'
+            buildConfigField 'boolean', 'DEBUG_PRIVATE_VERSION', 'false'
+            buildConfigField 'boolean', 'BUNDLE', 'false'
+            buildConfigField 'int', 'VERSION_NUM', '7'
             firebaseCrashlytics {
                 mappingFileUploadEnabled = false
             }
@@ -254,6 +273,7 @@ dependencies {
     implementation 'androidx.interpolator:interpolator:1.0.0'
     implementation 'androidx.biometric:biometric:1.1.0'
     implementation 'androidx.webkit:webkit:1.14.0'
+    implementation 'com.neovisionaries:nv-websocket-client:2.14'
     implementation 'androidx.car.app:app:1.7.0'
     implementation 'androidx.car.app:app-projected:1.7.0'
     implementation 'org.nanohttpd:nanohttpd:2.3.1'
@@ -301,6 +321,8 @@ dependencies {
     api project(":TMessagesProj_Modules:media3:media-lib-decoder-ffmpeg")
     api project(":TMessagesProj_Modules:media3:media-lib-session")
     api project(':jlatexmath')
+
+    implementation 'com.google.android.recaptcha:recaptcha:18.7.1'
 
     // payment
     implementation('com.stripe:stripe-android:2.0.2') {
