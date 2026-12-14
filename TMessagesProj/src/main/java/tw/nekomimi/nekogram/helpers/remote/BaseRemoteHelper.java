@@ -19,8 +19,8 @@ import org.telegram.tgnet.TLRPC;
 import java.util.ArrayList;
 
 public abstract class BaseRemoteHelper {
-    public static final long CHANNEL_METADATA_ID = 2477822904L;
-    public static final String CHANNEL_METADATA_NAME = "nagramx_remote_metadata";
+    public static final long CHANNEL_METADATA_ID = 0L;
+    public static final String CHANNEL_METADATA_NAME = "";
 
     protected static final SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("nekoremoteconfig", Activity.MODE_PRIVATE);
 
@@ -87,6 +87,10 @@ public abstract class BaseRemoteHelper {
     }
 
     private void load(boolean forceRefreshAccessHash, Delegate delegate) {
+        if (CHANNEL_METADATA_ID == 0L || TextUtils.isEmpty(CHANNEL_METADATA_NAME)) {
+            onError("Remote metadata channel is not configured", delegate);
+            return;
+        }
         var tag = "#" + getTag();
         TLRPC.TL_messages_search req = new TLRPC.TL_messages_search();
         req.limit = 10;

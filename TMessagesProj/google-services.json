@@ -1,21 +1,21 @@
 {
   "project_info": {
-    "project_number": "986979746546",
-    "project_id": "nagram-x",
-    "storage_bucket": "nagram-x.firebasestorage.app"
+    "project_number": "100000000000",
+    "project_id": "helixgram",
+    "storage_bucket": "helixgram.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:986979746546:android:f63a8620cbea5950dcc66b",
+        "mobilesdk_app_id": "1:100000000000:android:0000000000000000000001",
         "android_client_info": {
-          "package_name": "nu.gpu.nagram"
+          "package_name": "app.helixgram.messenger"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyAzMqM8tLgsWIvmEyfZRS95ubX-TXiNB3w"
+          "current_key": "AIzaSyHelixGramPlaceholderKey0000000000"
         }
       ],
       "services": {

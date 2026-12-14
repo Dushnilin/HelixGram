@@ -9,6 +9,7 @@
 build/
 obj/
 local.properties
+TMessagesProj/release.keystore
 TMessagesProj/.cxx/
 TMessagesProj/jniLibs/
 TMessagesProj/jniRes/
