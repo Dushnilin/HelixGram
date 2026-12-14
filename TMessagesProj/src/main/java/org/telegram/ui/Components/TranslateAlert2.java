@@ -1038,10 +1038,11 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
     }
 
     public void setNoforwards(boolean noforwards) {
+        boolean restricted = noforwards && !app.helixgram.freedom.HelixFreedom.isAllowSaveRestricted();
         if (textView != null) {
-            textView.setTextIsSelectable(!noforwards);
+            textView.setTextIsSelectable(!restricted);
         }
-        if (noforwards) {
+        if (restricted && !app.helixgram.freedom.HelixFreedom.isAllowScreenshotsEverywhere()) {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
             AndroidUtilities.logFlagSecure();
         } else {

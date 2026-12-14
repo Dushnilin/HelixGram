@@ -749,6 +749,12 @@
             android:foregroundServiceType="dataSync"
         />
         <service
+            android:name="app.helixgram.archive.ChatArchiveService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"
+        />
+        <service
             android:name=".LocationSharingService"
             android:enabled="true"
             android:exported="true"

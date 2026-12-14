@@ -508,6 +508,7 @@ public class ChatActivity extends BaseFragment implements
     private final static int nkbtn_report = 2041;
     private final static int nkbtn_clearDeleted = 2100;
     private final static int nkbtn_viewDeleted = 2101;
+    private final static int helixbtn_archive_zip = 2120;
 
     public int shareAlertDebugMode = DEBUG_SHARE_ALERT_MODE_NORMAL;
     public boolean shareAlertDebugTopicsSlowMotion;
@@ -5006,6 +5007,7 @@ public class ChatActivity extends BaseFragment implements
             hideTitleItem = NaConfig.INSTANCE.getChatMenuItemHideTitle().Bool() ? headerItem.lazilyAddSubItem(nkheaderbtn_hide_title, R.drawable.hide_title, getString(R.string.HideTitle)) : null;
             if (NaConfig.INSTANCE.getChatMenuItemViewDeleted().Bool() && NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool()) headerItem.lazilyAddSubItem(nkbtn_viewDeleted, R.drawable.msg_view_file, getString(R.string.ViewDeleted));
             if (NaConfig.INSTANCE.getChatMenuItemClearDeleted().Bool() && NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool()) headerItem.lazilyAddSubItem(nkbtn_clearDeleted, R.drawable.msg_clear, getString(R.string.ClearDeleted));
+            headerItem.lazilyAddSubItem(helixbtn_archive_zip, R.drawable.msg_archive, getString(R.string.HelixArchiveTitle));
             if (!isTopic) {
                 if (NaConfig.INSTANCE.getChatMenuItemDeleteOwnMessages().Bool() && (ChatObject.isMegagroup(currentChat) || currentChat != null && !ChatObject.isChannel(currentChat))) {
                     headerItem.lazilyAddSubItem(nkheaderbtn_zibi, R.drawable.msg_delete, LocaleController.getString(R.string.DeleteAllFromSelf));
@@ -13715,10 +13717,17 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private boolean canSaveSelectedMessage(MessageObject messageObject) {
+        if (app.helixgram.freedom.HelixFreedom.isAllowSaveRestricted()) {
+            boolean ttlBlocked = !app.helixgram.freedom.HelixFreedom.isAllowSaveTtlMedia() && (messageObject.isRoundOnce() || messageObject.isVoiceOnce());
+            return !ttlBlocked;
+        }
         return !isPeerNoForwards() && !(messageObject.messageOwner != null && messageObject.messageOwner.noforwards) && !messageObject.isRoundOnce() && !messageObject.isVoiceOnce();
     }
 
     private boolean hasSelectedNoforwardsMessage() {
+        if (app.helixgram.freedom.HelixFreedom.isAllowSaveRestricted() && app.helixgram.freedom.HelixFreedom.isSmartForwardEnabled()) {
+            return false;
+        }
         try {
             for (int i = 0; i < selectedMessagesIds.length; ++i) {
                 for (int j = 0; j < selectedMessagesIds[i].size(); ++j) {
@@ -13794,7 +13803,9 @@ public class ChatActivity extends BaseFragment implements
 
     public void openForward(boolean fromActionBar) {
         boolean hasSelectedAyuDeletedMessage = hasSelectedAyuDeletedMessage();
-        if (isPeerNoForwards() || hasSelectedNoforwardsMessage() || hasSelectedAyuDeletedMessage) {
+        boolean blockForward = (isPeerNoForwards() || hasSelectedNoforwardsMessage() || hasSelectedAyuDeletedMessage)
+                && !app.helixgram.freedom.HelixFreedom.isSmartForwardEnabled();
+        if (blockForward) {
             // We should update text if user changed locale without re-opening chat activity
             String str;
             if (isPeerNoForwards()) {
@@ -16047,6 +16058,13 @@ public class ChatActivity extends BaseFragment implements
         if (!checkSlowModeAlert()) {
             return;
         }
+        if (app.helixgram.freedom.SmartForwardHelper.needsSmartReupload(currentAccount, arrayList)) {
+            app.helixgram.freedom.SmartForwardHelper.forwardAsCopyAsync(
+                    getParentActivity(), currentAccount, arrayList, dialog_id,
+                    null, getThreadMessage(), null, notify, scheduleDate, null
+            );
+            return;
+        }
         if ((scheduleDate != 0) == (chatMode == MODE_SCHEDULED)) {
             waitingForSendingMessageLoad = true;
             if (chatAdapter != null) {
@@ -16066,6 +16084,14 @@ public class ChatActivity extends BaseFragment implements
     // This method is used to forward messages to Saved Messages, or to multi Dialogs
     private void forwardMessages(ArrayList<MessageObject> arrayList, boolean fromMyName, boolean hideCaption, boolean notify, int scheduleDate, long did, long payStars) {
         if (arrayList == null || arrayList.isEmpty()) {
+            return;
+        }
+        long targetDid = did == 0 ? dialog_id : did;
+        if (app.helixgram.freedom.SmartForwardHelper.needsSmartReupload(currentAccount, arrayList)) {
+            app.helixgram.freedom.SmartForwardHelper.forwardAsCopyAsync(
+                    getParentActivity(), currentAccount, arrayList, targetDid,
+                    null, did == 0 ? getThreadMessage() : null, null, notify, scheduleDate, null
+            );
             return;
         }
         if ((scheduleDate != 0) == (chatMode == MODE_SCHEDULED)) {
@@ -33937,7 +33963,7 @@ public class ChatActivity extends BaseFragment implements
             allowPin = false;
         }
         allowPin = allowPin && message.getId() > 0 && (message.messageOwner.action == null || message.messageOwner.action instanceof TLRPC.TL_messageActionEmpty) && !message.isExpiredStory() && message.type != MessageObject.TYPE_STORY_MENTION;
-        boolean noforwards = isPeerNoForwards() || message.messageOwner.noforwards || getDialogId() == UserObject.VERIFY;
+        boolean noforwards = (!app.helixgram.freedom.HelixFreedom.isAllowSaveRestricted() && (isPeerNoForwards() || message.messageOwner.noforwards)) || getDialogId() == UserObject.VERIFY;
         boolean noforwardsOverride = false;
         boolean noforwardsOrPaidMedia = noforwardsOverride || message.type == MessageObject.TYPE_PAID_MEDIA;
         boolean allowUnpin = message.getDialogId() != mergeDialogId && allowPin && (pinnedMessageObjects.containsKey(message.getId()) || groupedMessages != null && !groupedMessages.messages.isEmpty() && pinnedMessageObjects.containsKey(groupedMessages.messages.get(0).getId())) && !message.isExpiredStory();
@@ -43249,8 +43275,7 @@ public class ChatActivity extends BaseFragment implements
             return messageObject != null
                 && messageObject.messageOwner != null
                 && chatMode != MODE_SCHEDULED
-                && !isPeerNoForwards()
-                && !messageObject.messageOwner.noforwards
+                && (app.helixgram.freedom.HelixFreedom.isAllowSaveRestricted() || (!isPeerNoForwards() && !messageObject.messageOwner.noforwards))
                 && messageObject.type != MessageObject.TYPE_PAID_MEDIA;
         }
 
@@ -48123,6 +48148,9 @@ public class ChatActivity extends BaseFragment implements
                 processSelectedOption(OPTION_REPORT_CHAT);
                 clearSelectionMode();
             });
+        } else if (id == helixbtn_archive_zip) {
+            String title = currentChat != null ? currentChat.title : (currentUser != null ? UserObject.getUserName(currentUser) : ("chat_" + dialog_id));
+            app.helixgram.archive.ChatArchiveDialog.show(getParentActivity(), currentAccount, dialog_id, getTopicId(), title, null, themeDelegate);
         }
     }
 
@@ -50012,7 +50040,7 @@ public class ChatActivity extends BaseFragment implements
             allowPin = false;
         }
         allowPin = allowPin && message.getId() > 0 && (message.messageOwner.action == null || message.messageOwner.action instanceof TLRPC.TL_messageActionEmpty) && !message.isExpiredStory() && message.type != MessageObject.TYPE_STORY_MENTION;
-        boolean noforwards = isPeerNoForwards() || message.messageOwner.noforwards || getDialogId() == UserObject.VERIFY;
+        boolean noforwards = (!app.helixgram.freedom.HelixFreedom.isAllowSaveRestricted() && (isPeerNoForwards() || message.messageOwner.noforwards)) || getDialogId() == UserObject.VERIFY;
         boolean noforwardsOverride = false;
         boolean noforwardsOrPaidMedia = noforwardsOverride || message.type == MessageObject.TYPE_PAID_MEDIA;
         boolean allowUnpin = !isEphemeral && message.getDialogId() != mergeDialogId && allowPin && (pinnedMessageObjects.containsKey(message.getId()) || groupedMessages != null && !groupedMessages.messages.isEmpty() && pinnedMessageObjects.containsKey(groupedMessages.messages.get(0).getId())) && !message.isExpiredStory();

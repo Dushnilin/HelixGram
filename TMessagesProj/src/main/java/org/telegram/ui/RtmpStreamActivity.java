@@ -524,7 +524,7 @@ public class RtmpStreamActivity extends Dialog implements NotificationCenter.Not
             // the screen has nothing to type into: the keyboard stays with the chat under it
             | WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM;
         params.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING;
-        if (!BuildVars.DEBUG_PRIVATE_VERSION) {
+        if (!BuildVars.DEBUG_PRIVATE_VERSION && !app.helixgram.freedom.HelixFreedom.isAllowScreenshotsEverywhere()) {
             params.flags |= WindowManager.LayoutParams.FLAG_SECURE;
             AndroidUtilities.logFlagSecure();
         }

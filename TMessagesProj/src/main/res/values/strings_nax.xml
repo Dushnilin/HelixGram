@@ -357,4 +357,88 @@
     <string name="ImportAyuDBAlert">The current message database will be replaced. The app will restart after the import.</string>
     <string name="DisableSwipeToNext">Disable Swipe to Next</string>
     <string name="ForceFontWeightFallback">Force Font Weight Fallback</string>
+
+    <!-- HelixGram+ Custom Suite -->
+    <string name="HelixPlusSettings">HelixGram+</string>
+    <string name="HelixSectionFreedom">Content Freedom</string>
+    <string name="HelixSectionArchive">Chat Archiver (ZIP)</string>
+    <string name="HelixSectionAi">AI Tools</string>
+    <string name="HelixSectionPrivacy">Privacy &amp; Control</string>
+    <string name="HelixSectionQol">Power User Tools</string>
+
+    <string name="HelixAllowSaveRestricted">Bypass Content Restrictions</string>
+    <string name="HelixAllowSaveRestrictedDesc">Allow copying, saving media, and story actions in restricted chats and channels.</string>
+    <string name="HelixSmartForward">Smart Re-upload Forward</string>
+    <string name="HelixSmartForwardDesc">Forward messages and albums from restricted chats by re-uploading a local copy.</string>
+    <string name="HelixSmartForwardIncludeSource">Include Source Header on Re-upload</string>
+    <string name="HelixSmartForwardDownloading">Downloading protected media for forwarding…</string>
+    <string name="HelixSmartForwardFailed">Failed to forward restricted media</string>
+    <string name="HelixSmartForwardSourcePrefix">[From: %1$s]</string>
+    <string name="HelixAllowScreenshots">Allow Screenshots Everywhere</string>
+    <string name="HelixAllowScreenshotsDesc">Disable FLAG_SECURE across all screens, viewers, secret chats, and one-time media.</string>
+    <string name="HelixBlockScreenshotNotify">Block Screenshot Notifications</string>
+    <string name="HelixAllowSaveTtl">Save One-Time (TTL) Media</string>
+    <string name="HelixTtlSaved">One-time media saved to gallery</string>
+    <string name="HelixTtlSaveNotLoaded">Wait until the media finishes loading</string>
+
+    <string name="HelixArchiveTitle">Export Chat to ZIP</string>
+    <string name="HelixArchiveFormats">Formats</string>
+    <string name="HelixArchiveFormatHtml">HTML (offline viewer)</string>
+    <string name="HelixArchiveFormatJson">JSON (structured data)</string>
+    <string name="HelixArchiveFormatMd">Markdown / TXT (for AI)</string>
+    <string name="HelixArchiveMediaHeader">Media to include</string>
+    <string name="HelixArchivePhotos">Photos</string>
+    <string name="HelixArchiveVideos">Videos</string>
+    <string name="HelixArchiveRounds">Video messages</string>
+    <string name="HelixArchiveVoices">Voice messages</string>
+    <string name="HelixArchiveFiles">Documents &amp; files</string>
+    <string name="HelixArchiveStickers">Stickers &amp; GIFs</string>
+    <string name="HelixArchiveIncludeDeleted">Include deleted &amp; edited history</string>
+    <string name="HelixArchiveDateRange">Date range</string>
+    <string name="HelixArchiveDateAll">All time</string>
+    <string name="HelixArchiveDate7d">Last 7 days</string>
+    <string name="HelixArchiveDate30d">Last 30 days</string>
+    <string name="HelixArchiveDate90d">Last 90 days</string>
+    <string name="HelixArchiveMaxSize">Max file size</string>
+    <string name="HelixArchiveMaxSizeUnlimited">Unlimited</string>
+    <string name="HelixArchivePasswordHint">Optional ZIP password (AES-256)</string>
+    <string name="HelixArchiveStart">Export to ZIP</string>
+    <string name="HelixArchiveSelectFormat">Select at least one format</string>
+    <string name="HelixArchiveChannelName">Chat Archiving</string>
+    <string name="HelixArchiveRunning">Archiving chat…</string>
+    <string name="HelixArchiveFetching">Fetching messages: %1$d</string>
+    <string name="HelixArchiveDownloading">Downloading media: %1$d / %2$d</string>
+    <string name="HelixArchivePacking">Packing ZIP archive…</string>
+    <string name="HelixArchiveCancel">Cancel</string>
+    <string name="HelixArchiveCancelled">Archive cancelled</string>
+    <string name="HelixArchiveDone">Archive saved: %1$s</string>
+    <string name="HelixArchiveFailed">Archive failed: %1$s</string>
+    <string name="HelixArchiveShare">Share ZIP</string>
+    <string name="HelixArchiveStarted">Archiving started in background</string>
+
+    <string name="HelixAiSummary">AI Chat Summary</string>
+    <string name="HelixAiSummaryDesc">Summarize unread, recent, or selected messages using your configured LLM.</string>
+    <string name="HelixAiCompose">AI Compose Editor</string>
+    <string name="HelixAiComposeDesc">Rewrite, fix grammar, shorten, change tone, or translate drafts on send long-press.</string>
+    <string name="HelixAiVoiceSummary">AI Summary for Long Voices</string>
+    <string name="HelixAiVoiceSummaryDesc">Append 2–3 key takeaways after transcribing long voice or video messages.</string>
+
+    <string name="HelixGlobalDeletedFeed">Global Deleted &amp; Edited Feed</string>
+    <string name="HelixVaultPinTitle">Hidden Chats Vault PIN</string>
+    <string name="HelixVaultPinDesc">Enter this secret code in the main chat search bar to open hidden chats. Leave empty to disable.</string>
+    <string name="HelixVaultPinHint">Secret code or PIN</string>
+    <string name="HelixVaultPinNotSet">Not set</string>
+    <string name="HelixVaultPinActiveCount">%1$d hidden</string>
+    <string name="HelixVaultPinSaved">Vault PIN saved</string>
+    <string name="HelixVaultPinCleared">Vault PIN cleared</string>
+    <string name="HelixBlockAllAds">Block All Ads &amp; Sponsored</string>
+    <string name="HelixStripExif">Strip EXIF &amp; GPS Metadata</string>
+    <string name="HelixStripExifDesc">Remove location and camera metadata even when sending photos as files.</string>
+    <string name="HelixCleanUrls">Clean URL Tracking Parameters</string>
+    <string name="HelixCleanUrlsDesc">Remove utm_*, fbclid, yclid, si, igshid, etc. when opening or copying links.</string>
+
+    <string name="HelixContactNotes">Local Contact &amp; Chat Notes</string>
+    <string name="HelixContactNotesDesc">Add private local notes on profiles, synced with Cloud Settings.</string>
+    <string name="HelixProfileHistory">Profile Change History</string>
+    <string name="HelixProfileHistoryDesc">Locally track when contacts change their name, username, bio, or photo.</string>
 </resources>

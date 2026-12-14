@@ -69,6 +69,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
     private static final int MENU_SEARCH = 1;
     private static final int MENU_SYNC = 2;
 
+    private int helixPlusRow;
     private int generalRow;
     private int translatorRow;
     private int chatRow;
@@ -89,6 +90,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
     protected void updateRows() {
         super.updateRows();
 
+        helixPlusRow = addRow();
         generalRow = addRow();
         translatorRow = addRow();
         chatRow = addRow();
@@ -331,7 +333,9 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
     @SuppressLint("ApplySharedPref")
     @Override
     protected void onItemClick(View view, int position, float x, float y) {
-        if (position == chatRow) {
+        if (position == helixPlusRow) {
+            presentFragment(new app.helixgram.ui.HelixFeaturesActivity());
+        } else if (position == chatRow) {
             presentFragment(new NekoChatSettingsActivity());
         } else if (position == generalRow) {
             presentFragment(new NekoGeneralSettingsActivity());
@@ -392,7 +396,9 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
                 }
                 case TYPE_TEXT: {
                     TextCell textCell = (TextCell) holder.itemView;
-                    if (position == chatRow) {
+                    if (position == helixPlusRow) {
+                        textCell.setTextAndIcon(getString(R.string.HelixPlusSettings), R.drawable.msg_fave, true);
+                    } else if (position == chatRow) {
                         textCell.setTextAndIcon(getString(R.string.Chat), R.drawable.msg_discussion, true);
                     } else if (position == generalRow) {
                         textCell.setTextAndIcon(getString(R.string.General), R.drawable.msg_theme, true);
@@ -423,7 +429,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
         public int getItemViewType(int position) {
             if (position == categoriesEndRow || position == nSettingsEndRow) {
                 return TYPE_SHADOW;
-            } else if (position == chatRow || position == generalRow || position == passcodeRow || position == experimentRow || position == translatorRow ||
+            } else if (position == helixPlusRow || position == chatRow || position == generalRow || position == passcodeRow || position == experimentRow || position == translatorRow ||
                     position == importSettingsRow || position == exportSettingsRow || position == resetSettingsRow || position == appRestartRow ||
                     position == aboutRow) {
                 return TYPE_TEXT;

@@ -7237,6 +7237,9 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
         }
 
         public boolean allowScreenshots() {
+            if (app.helixgram.freedom.HelixFreedom.isAllowSaveRestricted() || app.helixgram.freedom.HelixFreedom.isAllowScreenshotsEverywhere()) {
+                return true;
+            }
             if (uploadingStory != null) {
                 return uploadingStory.entry.allowScreenshots;
             }

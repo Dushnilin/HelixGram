@@ -517,7 +517,7 @@ final class FloatingHost {
         } else {
             windowLayoutParams.type = WindowManager.LayoutParams.TYPE_APPLICATION;
         }
-        isSecure = content.isSecure();
+        isSecure = content.isSecure() && !app.helixgram.freedom.HelixFreedom.isAllowScreenshotsEverywhere();
         windowLayoutParams.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS;
         if (isSecure) {
             windowLayoutParams.flags |= WindowManager.LayoutParams.FLAG_SECURE;
@@ -565,10 +565,11 @@ final class FloatingHost {
     }
 
     private void updateSecureFlag() {
-        if (!isWindowAdded || content.isSecure() == isSecure) {
+        boolean wantSecure = content.isSecure() && !app.helixgram.freedom.HelixFreedom.isAllowScreenshotsEverywhere();
+        if (!isWindowAdded || wantSecure == isSecure) {
             return;
         }
-        isSecure = !isSecure;
+        isSecure = wantSecure;
         if (isSecure) {
             windowLayoutParams.flags |= WindowManager.LayoutParams.FLAG_SECURE;
         } else {

@@ -341,4 +341,88 @@
     <string name="ImportAyuDB">Импорт базы данных</string>
     <string name="ImportAyuDBAlert">Текущая база данных сообщений будет заменена. После импорта приложение перезапустится.</string>
     <string name="DisableSwipeToNext">Отключить переход к следующему</string>
+
+    <!-- HelixGram+ Custom Suite -->
+    <string name="HelixPlusSettings">HelixGram+</string>
+    <string name="HelixSectionFreedom">Без границ</string>
+    <string name="HelixSectionArchive">Архиватор чатов (ZIP)</string>
+    <string name="HelixSectionAi">AI-инструменты</string>
+    <string name="HelixSectionPrivacy">Приватность и контроль</string>
+    <string name="HelixSectionQol">Удобство и заметки</string>
+
+    <string name="HelixAllowSaveRestricted">Снять запрет на сохранение</string>
+    <string name="HelixAllowSaveRestrictedDesc">Разрешить копирование, сохранение медиа и сторис в закрытых чатах и каналах.</string>
+    <string name="HelixSmartForward">Умная пересылка-копия</string>
+    <string name="HelixSmartForwardDesc">Пересылать сообщения и альбомы из защищённых чатов через автоматический перезалив.</string>
+    <string name="HelixSmartForwardIncludeSource">Подписывать источник при перезаливе</string>
+    <string name="HelixSmartForwardDownloading">Загрузка защищённого медиа для пересылки…</string>
+    <string name="HelixSmartForwardFailed">Не удалось переслать защищённое медиа</string>
+    <string name="HelixSmartForwardSourcePrefix">[Из: %1$s]</string>
+    <string name="HelixAllowScreenshots">Скриншоты везде</string>
+    <string name="HelixAllowScreenshotsDesc">Отключить FLAG_SECURE на всех экранах, в просмотрщиках, секретных чатах и одноразовых медиа.</string>
+    <string name="HelixBlockScreenshotNotify">Блокировать уведомления о скриншоте</string>
+    <string name="HelixAllowSaveTtl">Сохранять одноразовые (TTL) медиа</string>
+    <string name="HelixTtlSaved">Одноразовое медиа сохранено в галерею</string>
+    <string name="HelixTtlSaveNotLoaded">Дождитесь загрузки медиа</string>
+
+    <string name="HelixArchiveTitle">Архивировать чат в ZIP</string>
+    <string name="HelixArchiveFormats">Форматы</string>
+    <string name="HelixArchiveFormatHtml">HTML (офлайн-просмотрщик)</string>
+    <string name="HelixArchiveFormatJson">JSON (структурированные данные)</string>
+    <string name="HelixArchiveFormatMd">Markdown / TXT (для ИИ)</string>
+    <string name="HelixArchiveMediaHeader">Медиа для сохранения</string>
+    <string name="HelixArchivePhotos">Фотографии</string>
+    <string name="HelixArchiveVideos">Видео</string>
+    <string name="HelixArchiveRounds">Кружочки</string>
+    <string name="HelixArchiveVoices">Голосовые</string>
+    <string name="HelixArchiveFiles">Документы и файлы</string>
+    <string name="HelixArchiveStickers">Стикеры и GIF</string>
+    <string name="HelixArchiveIncludeDeleted">Включать удалённые и историю правок</string>
+    <string name="HelixArchiveDateRange">Период</string>
+    <string name="HelixArchiveDateAll">За всё время</string>
+    <string name="HelixArchiveDate7d">За 7 дней</string>
+    <string name="HelixArchiveDate30d">За 30 дней</string>
+    <string name="HelixArchiveDate90d">За 90 дней</string>
+    <string name="HelixArchiveMaxSize">Лимит размера файла</string>
+    <string name="HelixArchiveMaxSizeUnlimited">Без лимита</string>
+    <string name="HelixArchivePasswordHint">Пароль на ZIP (необязательно, AES-256)</string>
+    <string name="HelixArchiveStart">Создать ZIP-архив</string>
+    <string name="HelixArchiveSelectFormat">Выберите хотя бы один формат</string>
+    <string name="HelixArchiveChannelName">Архивирование чатов</string>
+    <string name="HelixArchiveRunning">Архивирование чата…</string>
+    <string name="HelixArchiveFetching">Загрузка сообщений: %1$d</string>
+    <string name="HelixArchiveDownloading">Скачивание медиа: %1$d / %2$d</string>
+    <string name="HelixArchivePacking">Упаковка ZIP-архива…</string>
+    <string name="HelixArchiveCancel">Отмена</string>
+    <string name="HelixArchiveCancelled">Архивирование отменено</string>
+    <string name="HelixArchiveDone">Архив сохранён: %1$s</string>
+    <string name="HelixArchiveFailed">Ошибка архивации: %1$s</string>
+    <string name="HelixArchiveShare">Поделиться ZIP</string>
+    <string name="HelixArchiveStarted">Архивирование запущено в фоне</string>
+
+    <string name="HelixAiSummary">AI-выжимка чата</string>
+    <string name="HelixAiSummaryDesc">Краткое содержание непрочитанных, последних или выделенных сообщений через настроенный LLM.</string>
+    <string name="HelixAiCompose">AI-редактор в поле ввода</string>
+    <string name="HelixAiComposeDesc">Исправление ошибок, сокращение, смена тона или перевод текста по долгому тапу на отправку.</string>
+    <string name="HelixAiVoiceSummary">Суть длинных голосовых</string>
+    <string name="HelixAiVoiceSummaryDesc">Добавлять 2–3 ключевых тезиса после расшифровки длинных голосовых и кружочков.</string>
+
+    <string name="HelixGlobalDeletedFeed">Глобальная лента удалённых</string>
+    <string name="HelixVaultPinTitle">Код сейфа скрытых чатов</string>
+    <string name="HelixVaultPinDesc">Введите этот секретный код в поиске списка чатов, чтобы открыть скрытые диалоги. Оставьте пустым для отключения.</string>
+    <string name="HelixVaultPinHint">Секретный код или PIN</string>
+    <string name="HelixVaultPinNotSet">Не задан</string>
+    <string name="HelixVaultPinActiveCount">Скрыто: %1$d</string>
+    <string name="HelixVaultPinSaved">Код сейфа сохранён</string>
+    <string name="HelixVaultPinCleared">Код сейфа очищен</string>
+    <string name="HelixBlockAllAds">Вырезать всю рекламу</string>
+    <string name="HelixStripExif">Очищать EXIF и GPS-метаданные</string>
+    <string name="HelixStripExifDesc">Удалять геолокацию и данные камеры даже при отправке фото как файл.</string>
+    <string name="HelixCleanUrls">Очищать трекеры из ссылок</string>
+    <string name="HelixCleanUrlsDesc">Удалять utm_*, fbclid, yclid, si, igshid и др. при открытии и копировании ссылок.</string>
+
+    <string name="HelixContactNotes">Локальные заметки о контактах</string>
+    <string name="HelixContactNotesDesc">Личные заметки в профиле, синхронизируемые с облачными настройками.</string>
+    <string name="HelixProfileHistory">История изменений профилей</string>
+    <string name="HelixProfileHistoryDesc">Локально фиксировать смены имени, @username, био и аватарок контактов.</string>
 </resources>

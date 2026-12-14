@@ -344,6 +344,7 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
     private View navigationBar;
     private ImageReceiver centerImage = new ImageReceiver();
     private SecretDeleteTimer secretDeleteTimer;
+    private android.widget.ImageView helixSaveButton;
     private HintView2 secretHint;
     private boolean isVisible;
     private long currentDialogId;
@@ -859,6 +860,9 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
                 super.setAlpha(alpha);
                 secretHint.setAlpha(alpha);
                 secretDeleteTimer.setAlpha(alpha);
+                if (helixSaveButton != null) {
+                    helixSaveButton.setAlpha(alpha);
+                }
             }
         };
         actionBar.setTitleColor(0xffffffff);
@@ -886,6 +890,16 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
 
         secretDeleteTimer = new SecretDeleteTimer(activity);
         containerView.addView(secretDeleteTimer, LayoutHelper.createFrame(119, 48, Gravity.TOP | Gravity.RIGHT, 0, 0, 0, 0));
+
+        helixSaveButton = new android.widget.ImageView(activity);
+        helixSaveButton.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+        helixSaveButton.setImageResource(R.drawable.msg_download);
+        helixSaveButton.setColorFilter(new android.graphics.PorterDuffColorFilter(Color.WHITE, android.graphics.PorterDuff.Mode.MULTIPLY));
+        helixSaveButton.setBackground(Theme.createSelectorDrawable(Theme.ACTION_BAR_WHITE_SELECTOR_COLOR));
+        helixSaveButton.setContentDescription(LocaleController.getString(R.string.SaveToGallery));
+        helixSaveButton.setOnClickListener(v -> app.helixgram.freedom.TtlMediaSaver.saveTtlMedia(parentActivity, currentAccount, currentMessageObject));
+        helixSaveButton.setVisibility(app.helixgram.freedom.HelixFreedom.isAllowSaveTtlMedia() ? View.VISIBLE : View.GONE);
+        containerView.addView(helixSaveButton, LayoutHelper.createFrame(48, 48, Gravity.TOP | Gravity.RIGHT, 0, AndroidUtilities.statusBarHeight / (AndroidUtilities.density > 0 ? AndroidUtilities.density : 1f), 120, 0));
 
         final VideoPlayerSeekBar.SeekBarDelegate seekBarDelegate = new VideoPlayerSeekBar.SeekBarDelegate() {
             @Override

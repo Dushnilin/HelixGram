@@ -192,6 +192,7 @@ public final class SettingsBackupHelper {
         try {
             configTypes.putAll(NekoConfig.getConfigTypes());
             configTypes.putAll(NaConfig.INSTANCE.getConfigTypes());
+            configTypes.putAll(app.helixgram.HelixConfig.getConfigTypes());
         } catch (Throwable ignore) {
         }
         String[] preservePrefixes = {
@@ -203,7 +204,9 @@ public final class SettingsBackupHelper {
                 DialogConfig.customForumTabPrefix,
                 LocalPeerColorHelper.KEY_PREFIX,
                 LocalPremiumStatusHelper.KEY_PREFIX,
-                BookmarksHelper.KEY_PREFIX
+                BookmarksHelper.KEY_PREFIX,
+                app.helixgram.HelixConfig.NOTE_KEY_PREFIX,
+                app.helixgram.HelixConfig.VAULT_KEY_PREFIX
         };
 
         for (Map.Entry<String, JsonElement> element : configJson.entrySet()) {

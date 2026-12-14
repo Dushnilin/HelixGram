@@ -4688,7 +4688,7 @@ public class MessagesController extends BaseController implements NotificationCe
         });
     }
 
-    public boolean isChatNoForwards(TLRPC.Chat chat) {
+    public boolean isChatNoForwardsRaw(TLRPC.Chat chat) {
         if (chat == null) {
             return false;
         }
@@ -4701,8 +4701,19 @@ public class MessagesController extends BaseController implements NotificationCe
         return chat.noforwards;
     }
 
+    public boolean isChatNoForwards(TLRPC.Chat chat) {
+        if (app.helixgram.freedom.HelixFreedom.isAllowSaveRestricted()) {
+            return false;
+        }
+        return isChatNoForwardsRaw(chat);
+    }
+
     public boolean isChatNoForwards(long chatId) {
         return isChatNoForwards(getChat(chatId));
+    }
+
+    public boolean isPeerNoForwardsRaw(long dialogId) {
+        return dialogId > 0 ? isUserNoForwardsRaw(getUserFull(dialogId)) : isChatNoForwardsRaw(getChat(-dialogId));
     }
 
     public boolean isPeerNoForwards(long dialogId) {
@@ -4713,12 +4724,18 @@ public class MessagesController extends BaseController implements NotificationCe
         return isUserNoForwards(getUserFull(userId));
     }
 
-    public boolean isUserNoForwards(TLRPC.UserFull userFull) {
+    public boolean isUserNoForwardsRaw(TLRPC.UserFull userFull) {
         if (userFull == null) {
             return false;
         }
-
         return userFull.noforwards_peer_enabled || userFull.noforwards_my_enabled;
+    }
+
+    public boolean isUserNoForwards(TLRPC.UserFull userFull) {
+        if (app.helixgram.freedom.HelixFreedom.isAllowSaveRestricted()) {
+            return false;
+        }
+        return isUserNoForwardsRaw(userFull);
     }
 
     public TLRPC.User getUser(Long id) {
