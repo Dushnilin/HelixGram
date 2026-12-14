@@ -49,6 +49,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Locale;
 
+import tw.nekomimi.nekogram.filters.ReactionFilter;
+
 class ChatMessageAccessibilityNodeProvider extends AccessibilityNodeProvider {
 
     private final ChatMessageCell cell;
@@ -221,6 +223,10 @@ class ChatMessageAccessibilityNodeProvider extends AccessibilityNodeProvider {
                     sb.append(formatString("AccDescrMusicInfo", R.string.AccDescrMusicInfo, cell.currentMessageObject.getMusicAuthor(), cell.currentMessageObject.getMusicTitle()));
                     sb.append(", ");
                     sb.append(LocaleController.formatDuration((int) cell.currentMessageObject.getDuration()));
+                    if (cell.documentAttach != null) {
+                        sb.append("・");
+                        sb.append(AndroidUtilities.formatFileSize(cell.documentAttach.size));
+                    }
                 } else if (cell.currentMessageObject.isVoice() || cell.isRoundVideo) {
                     sb.append(", ");
                     sb.append(LocaleController.formatDuration((int) cell.currentMessageObject.getDuration()));
@@ -310,7 +316,7 @@ class ChatMessageAccessibilityNodeProvider extends AccessibilityNodeProvider {
                             boolean isMe = false;
                             String userName = "";
                             if (cell.currentMessageObject.messageOwner.reactions.recent_reactions != null && cell.currentMessageObject.messageOwner.reactions.recent_reactions.size() == 1) {
-                                TLRPC.MessagePeerReaction recentReaction = cell.currentMessageObject.messageOwner.reactions.recent_reactions.get(0);
+                                TLRPC.MessagePeerReaction recentReaction = ReactionFilter.getFirstReaction(cell.currentAccount, cell.currentMessageObject.getDialogId(), cell.currentMessageObject.messageOwner.reactions);
                                 if (recentReaction != null) {
                                     TLRPC.User user = MessagesController.getInstance(cell.currentAccount).getUser(MessageObject.getPeerId(recentReaction.peer_id));
                                     isMe = UserObject.isUserSelf(user);
@@ -430,6 +436,10 @@ class ChatMessageAccessibilityNodeProvider extends AccessibilityNodeProvider {
 
             if ((cell.currentMessageObject.isVoice() || cell.currentMessageObject.isRoundVideo() || cell.currentMessageObject.isMusic()) && MediaController.getInstance().isPlayingMessage(cell.currentMessageObject)) {
                 cell.seekBarAccessibilityDelegate.onInitializeAccessibilityNodeInfoInternal(info);
+            }
+            //smallest ids should be added at first,because talkback can focus on it not always in correct order
+            if (cell.forwardedNameLayout[1] != null) {
+                info.addChild(cell, FORWARD);
             }
 
             if (cell.useTranscribeButton && cell.transcribeButton != null) {

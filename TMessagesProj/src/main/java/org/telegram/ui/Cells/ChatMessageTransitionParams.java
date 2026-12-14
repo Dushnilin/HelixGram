@@ -28,6 +28,8 @@ import org.telegram.ui.Components.EmptyStubSpan;
 import java.util.ArrayList;
 import java.util.HashSet;
 
+import xyz.nextalone.nagram.NaConfig;
+
 public class ChatMessageTransitionParams {
 
     private final ChatMessageCell cell;
@@ -318,7 +320,8 @@ public class ChatMessageTransitionParams {
         lastDrawingSideMenuEnabled = cell.isSideMenuEnabled;
         lastDrawingTextBlocks = cell.currentMessageObject != null ? cell.currentMessageObject.textLayoutBlocks : null;
         lastDrawingTextWidth = cell.currentMessageObject != null ? cell.currentMessageObject.textWidth : 0;
-        lastDrawingEdited = cell.edited;
+        final boolean ayuDeleted = cell.currentMessageObject != null && cell.currentMessageObject.isAyuDeleted() && cell.shouldShowAyuDeletedMark(cell.currentMessageObject);
+        lastDrawingEdited = cell.edited || ayuDeleted;
         lastDrawingRichLayout = cell.currentMessageObject != null ? cell.currentMessageObject.richLayout : null;
 
         lastDrawingCaptionX = cell.captionX;
@@ -537,8 +540,22 @@ public class ChatMessageTransitionParams {
                 changed = true;
             }
         }
-        if (cell.edited && !lastDrawingEdited && cell.timeLayout != null) {
-            String editedStr = getString("EditedMessage", R.string.EditedMessage);
+        final boolean ayuDeleted = cell.currentMessageObject != null && cell.currentMessageObject.isAyuDeleted() && cell.shouldShowAyuDeletedMark(cell.currentMessageObject);
+        final boolean isTranslated = cell.currentMessageObject != null && cell.currentMessageObject.translated;
+        if ((((cell.edited || ayuDeleted) && !lastDrawingEdited) || (isTranslated && !lastDrawnTranslated)) && cell.timeLayout != null) {
+            String customStr = NaConfig.INSTANCE.getCustomEditedMessage().String();
+            String customStrFin = customStr.equals("") ? getString(R.string.EditedMessage) : customStr;
+            String deletedStr = NaConfig.INSTANCE.getCustomDeletedMark().String();
+            String deletedStrFin = deletedStr.equals("") ? getString(R.string.DeletedMessage) : deletedStr;
+            String editedStr;
+            if (cell.edited && !ayuDeleted) {
+                editedStr = customStrFin;
+            } else if (!cell.edited) {
+                editedStr = deletedStrFin;
+            } else {
+                // it's both edited and deleted
+                editedStr = customStrFin + " " + deletedStrFin;
+            }
             CharSequence text = cell.timeLayout.getText();
             int i = text.toString().indexOf(editedStr);
             if (i >= 0) {
@@ -562,7 +579,7 @@ public class ChatMessageTransitionParams {
                 changed = true;
             }
             cell.accessibilityText = null;
-        } else if (!cell.edited && lastDrawingEdited && cell.timeLayout != null) {
+        } else if (((!(cell.edited || ayuDeleted) && lastDrawingEdited) || (!isTranslated && lastDrawnTranslated)) && cell.timeLayout != null) {
             animateTimeLayout = lastTimeLayout;
             animateEditedWidthDiff = cell.timeWidth - lastTimeWidth;
             animateEditedEnter = true;
