@@ -335,7 +335,7 @@ public final class ChatSummaryHelper {
         List<String> lines = new ArrayList<>();
 
         for (MessageObject msg : messages) {
-            if (msg == null || msg.messageOwner == null || msg.isService() || msg.getId() <= 0) {
+            if (msg == null || msg.messageOwner == null || (msg.messageOwner instanceof TLRPC.TL_messageService) || msg.getId() <= 0) {
                 continue;
             }
             String text = extractMessageText(msg);

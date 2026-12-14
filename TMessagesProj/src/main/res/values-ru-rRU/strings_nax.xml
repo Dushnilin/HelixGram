@@ -465,4 +465,28 @@
     <string name="HelixVaultChatHidden">Чат перенесён в скрытый сейф</string>
     <string name="HelixVaultChatUnhidden">Чат возвращён в общий список</string>
     <string name="HelixVaultSetPinFirst">Сначала задайте код сейфа в настройках HelixGram+</string>
+
+    <!-- Wave 3: Power User QoL, Notes & Profile History -->
+    <string name="HelixBatchMenuTitle">Пакетные действия HelixGram+</string>
+    <string name="HelixBatchDownloadMedia">Скачать все медиа в папку чата</string>
+    <string name="HelixBatchExportZip">Экспортировать выделенное в ZIP</string>
+    <string name="HelixBatchCopyTranscript">Скопировать диалог с таймкодами</string>
+    <string name="HelixBatchAiSummary">AI-выжимка выделенного</string>
+    <string name="HelixBatchDownloadStarted">Загрузка %1$d медиафайлов…</string>
+    <string name="HelixBatchDownloadDone">Сохранено %1$d файлов в Downloads/HelixGram</string>
+    <string name="HelixBatchDownloadEmpty">Среди выделенного нет медиа для скачивания</string>
+    <string name="HelixBatchTranscriptCopied">Диалог скопирован (%1$d сообщ.)</string>
+    <string name="HelixNoteTitle">Локальная заметка</string>
+    <string name="HelixNoteAddHint">Нажмите, чтобы добавить личную заметку…</string>
+    <string name="HelixNoteInputHint">Напишите личную заметку об этом контакте или чате…</string>
+    <string name="HelixNoteSaved">Заметка сохранена</string>
+    <string name="HelixNoteCleared">Заметка очищена</string>
+    <string name="HelixProfileHistoryTitle">История изменений профиля</string>
+    <string name="HelixProfileHistoryEmpty">Изменений профиля пока не зафиксировано.</string>
+    <string name="HelixProfileFieldName">Имя</string>
+    <string name="HelixProfileFieldUsername">Юзернейм</string>
+    <string name="HelixProfileFieldBio">О себе</string>
+    <string name="HelixProfileFieldPhoto">Фото профиля</string>
+    <string name="HelixProfilePhotoChanged">Обновлено фото профиля</string>
+    <string name="HelixProfileHistoryCleared">История профиля очищена</string>
 </resources>

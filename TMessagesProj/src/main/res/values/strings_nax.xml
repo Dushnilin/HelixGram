@@ -481,4 +481,28 @@
     <string name="HelixVaultChatHidden">Chat moved to Hidden Vault</string>
     <string name="HelixVaultChatUnhidden">Chat restored to main list</string>
     <string name="HelixVaultSetPinFirst">Set a Vault PIN in HelixGram+ settings first</string>
+
+    <!-- Wave 3: Power User QoL, Notes & Profile History -->
+    <string name="HelixBatchMenuTitle">HelixGram+ Batch Actions</string>
+    <string name="HelixBatchDownloadMedia">Download all media to chat folder</string>
+    <string name="HelixBatchExportZip">Export selected to ZIP</string>
+    <string name="HelixBatchCopyTranscript">Copy transcript with timestamps</string>
+    <string name="HelixBatchAiSummary">AI Summary of selected</string>
+    <string name="HelixBatchDownloadStarted">Downloading %1$d media files…</string>
+    <string name="HelixBatchDownloadDone">Saved %1$d media files to Downloads/HelixGram</string>
+    <string name="HelixBatchDownloadEmpty">No downloadable media in selection</string>
+    <string name="HelixBatchTranscriptCopied">Formatted transcript copied (%1$d messages)</string>
+    <string name="HelixNoteTitle">Local Note</string>
+    <string name="HelixNoteAddHint">Tap to add a private local note…</string>
+    <string name="HelixNoteInputHint">Write your private note about this contact or chat…</string>
+    <string name="HelixNoteSaved">Local note saved</string>
+    <string name="HelixNoteCleared">Local note cleared</string>
+    <string name="HelixProfileHistoryTitle">Profile Change History</string>
+    <string name="HelixProfileHistoryEmpty">No profile changes recorded yet.</string>
+    <string name="HelixProfileFieldName">Name</string>
+    <string name="HelixProfileFieldUsername">Username</string>
+    <string name="HelixProfileFieldBio">Bio</string>
+    <string name="HelixProfileFieldPhoto">Profile photo</string>
+    <string name="HelixProfilePhotoChanged">Updated profile photo</string>
+    <string name="HelixProfileHistoryCleared">Profile history cleared</string>
 </resources>

@@ -510,6 +510,7 @@ public class ChatActivity extends BaseFragment implements
     private final static int nkbtn_viewDeleted = 2101;
     private final static int helixbtn_archive_zip = 2120;
     private final static int helixbtn_ai_summary = 2121;
+    private final static int helixbtn_batch_actions = 2122;
 
     public int shareAlertDebugMode = DEBUG_SHARE_ALERT_MODE_NORMAL;
     public boolean shareAlertDebugTopicsSlowMotion;
@@ -11722,6 +11723,7 @@ public class ChatActivity extends BaseFragment implements
         actionModeOtherItem.addSubItem(nkbtn_hide, R.drawable.msg_disable, LocaleController.getString(R.string.Hide));
         actionModeOtherItem.addSubItem(nkbtn_report, R.drawable.msg_report, LocaleController.getString(R.string.ReportChat));
         actionModeOtherItem.addSubItem(nkbtn_detail,R.drawable.msg_info,LocaleController.getString(R.string.MessageDetails));
+        actionModeOtherItem.addSubItem(helixbtn_batch_actions, R.drawable.msg_fave, LocaleController.getString(R.string.HelixBatchMenuTitle));
 
         actionMode.setItemVisibility(nkactionbarbtn_reply, canSendMessages && (selectedMessagesIds[0].size() + selectedMessagesIds[1].size() == 1) && NaConfig.INSTANCE.getActionBarButtonReply().Bool() ? View.VISIBLE : View.GONE);
         actionMode.setItemVisibility(edit, canEditMessagesCount == 1 && (selectedMessagesIds[0].size() + selectedMessagesIds[1].size() == 1) && NaConfig.INSTANCE.getActionBarButtonEdit().Bool() ? View.VISIBLE : View.GONE);
@@ -48157,6 +48159,11 @@ public class ChatActivity extends BaseFragment implements
             app.helixgram.archive.ChatArchiveDialog.show(getParentActivity(), currentAccount, dialog_id, getTopicId(), title, null, themeDelegate);
         } else if (id == helixbtn_ai_summary) {
             app.helixgram.ai.ChatSummaryHelper.showSummaryPicker(this, null);
+        } else if (id == helixbtn_batch_actions) {
+            ArrayList<MessageObject> selected = getSelectedMessages();
+            if (!selected.isEmpty()) {
+                app.helixgram.qol.BatchSelectionHelper.showBatchActionsDialog(this, selected);
+            }
         }
     }
 

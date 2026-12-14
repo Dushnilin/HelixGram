@@ -670,6 +670,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int clear_cache = 104;
     private final static int add_to_folder = 105;
     private final static int shadow_ban = 107;
+    private final static int helix_edit_note = 108;
+    private final static int helix_profile_history = 109;
 
     private Rect rect = new Rect();
 
@@ -729,6 +731,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int channelInfoRow;
     private int usernameRow;
     private int idDcRow;
+    private int helixNoteRow;
     private int restrictionReasonRow;
     private int notificationsDividerRow;
     private int notificationsRow;
@@ -3133,6 +3136,21 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     presentFragment(new ChannelAdminLogActivity(currentChat));
                 } else if (id == message_filter){
                     presentFragment(new RegexChatFiltersListActivity(chatId != 0 ? -chatId : userId));
+                } else if (id == helix_edit_note) {
+                    long noteDid = getDialogId();
+                    String peerName = currentChat != null ? currentChat.title : (userId != 0 && getMessagesController().getUser(userId) != null ? UserObject.getUserName(getMessagesController().getUser(userId)) : String.valueOf(noteDid));
+                    app.helixgram.notes.ContactNotesHelper.showEditNoteDialog(getParentActivity(), noteDid, peerName, resourcesProvider, () -> {
+                        updateRowsIds();
+                        if (listAdapter != null) {
+                            listAdapter.notifyDataSetChanged();
+                        }
+                    });
+                } else if (id == helix_profile_history) {
+                    if (userId != 0) {
+                        TLRPC.User u = getMessagesController().getUser(userId);
+                        String peerName = u != null ? UserObject.getUserName(u) : String.valueOf(userId);
+                        app.helixgram.notes.ProfileHistoryDialog.show(getParentActivity(), userId, peerName, resourcesProvider);
+                    }
                 } else if (id == delete_topic) {
                     AlertDialog.Builder builder = new AlertDialog.Builder(getContext());
                     builder.setTitle(LocaleController.getPluralString("DeleteTopics", 1));
@@ -8538,6 +8556,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         } else if (position == idDcRow) {
             showIdDcBottomSheet();
             return true;
+        } else if (position == helixNoteRow) {
+            long noteDid = getDialogId();
+            String peerName = currentChat != null ? currentChat.title : (userId != 0 && getMessagesController().getUser(userId) != null ? UserObject.getUserName(getMessagesController().getUser(userId)) : String.valueOf(noteDid));
+            app.helixgram.notes.ContactNotesHelper.showEditNoteDialog(getParentActivity(), noteDid, peerName, resourcesProvider, () -> {
+                if (listAdapter != null && helixNoteRow >= 0) {
+                    listAdapter.notifyItemChanged(helixNoteRow);
+                }
+            });
+            return true;
         } else if (position == channelInfoRow || position == userInfoRow || position == locationRow || position == bioRow) {
             if (position == bioRow && (userInfo == null || TextUtils.isEmpty(userInfo.about))) {
                 return false;
@@ -11844,6 +11871,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         birthdayRow = -1;
         setUsernameRow = -1;
         idDcRow = -1;
+        helixNoteRow = -1;
         bioRow = -1;
         channelRow = -1;
         channelDividerRow = -1;
@@ -12020,6 +12048,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (NaConfig.INSTANCE.getIdDcType().Int() != 0) {
                     idDcRow = rowCount++;
                 }
+                if (app.helixgram.HelixConfig.enableContactNotes.Bool() && userId != 0) {
+                    helixNoteRow = rowCount++;
+                }
                 bioRow = rowCount++;
 
                 settingsSectionRow = rowCount++;
@@ -12130,6 +12161,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 if (NaConfig.INSTANCE.getIdDcType().Int() != 0) {
                     idDcRow = rowCount++;
+                }
+                if (app.helixgram.HelixConfig.enableContactNotes.Bool() && userId != 0) {
+                    helixNoteRow = rowCount++;
                 }
                 if (userInfo != null) {
                     if (userInfo.birthday != null) {
@@ -12312,6 +12346,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
             if (NaConfig.INSTANCE.getIdDcType().Int() != 0) {
                 idDcRow = rowCount++;
+            }
+            if (app.helixgram.HelixConfig.enableContactNotes.Bool() && chatId != 0) {
+                helixNoteRow = rowCount++;
             }
             if (actionsView == null) {
                 if (infoHeaderRow != -1) {
@@ -13789,6 +13826,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             menu.addSubItem(add_to_folder, R.drawable.msg_folders, getString(R.string.FilterAddTo));
         }
         menu.addSubItem(clear_cache, R.drawable.msg_clear, getString(R.string.ClearCache));
+        if (app.helixgram.HelixConfig.enableContactNotes.Bool()) {
+            menu.addSubItem(helix_edit_note, R.drawable.msg_edit, getString(R.string.HelixNoteTitle));
+        }
+        if (app.helixgram.HelixConfig.enableProfileHistory.Bool() && userId != 0) {
+            menu.addSubItem(helix_profile_history, R.drawable.msg_log, getString(R.string.HelixProfileHistoryTitle));
+        }
         if (userId == 0 && !ChatObject.hasAdminRights(currentChat)) {
             menu.addSubItem(report, R.drawable.msg_report, getString(R.string.ReportChat)).setColors(getThemedColor(Theme.key_text_RedRegular), getThemedColor(Theme.key_text_RedRegular));
         }
@@ -14931,6 +14974,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         int dc = getDc();
                         boolean isUserSelf = userId == UserConfig.getInstance(currentAccount).getClientUserId();
                         detailCell.setTextAndValue(id + "", dc != 0 ? String.format(Locale.US, "DC%d %s, %s", dc, getDCName(dc), getDCLocation(dc)) : "DC " + getString(R.string.NumberUnknown), isUserSelf);
+                    } else if (position == helixNoteRow) {
+                        String noteText = app.helixgram.HelixConfig.getNote(getDialogId());
+                        detailCell.setTextAndValue(TextUtils.isEmpty(noteText) ? getString(R.string.HelixNoteAddHint) : noteText, getString(R.string.HelixNoteTitle), false);
                     } else if (position == restrictionReasonRow) {
                         ArrayList<TLRPC.RestrictionReason> reasons = new ArrayList<>();
                         if (userId != 0) {
@@ -15705,7 +15751,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         position == clearLogsRow || position == switchBackendRow || position == setAvatarRow ||
                         position == addToGroupButtonRow || position == premiumRow || position == premiumGiftingRow ||
                         position == businessRow || position == liteModeRow || position == birthdayRow || position == channelRow ||
-                        position == starsRow || position == tonRow || position == linkedCommunityRow || position == idDcRow || position == nekoRow;
+                        position == starsRow || position == tonRow || position == linkedCommunityRow || position == idDcRow || position == helixNoteRow || position == nekoRow;
             }
             if (holder.itemView instanceof UserCell) {
                 UserCell userCell = (UserCell) holder.itemView;
@@ -15733,7 +15779,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (position == infoHeaderRow || position == membersHeaderRow || position == settingsSectionRow2 ||
                     position == numberSectionRow || position == helpHeaderRow || position == debugHeaderRow || position == botPermissionsHeader) {
                 return VIEW_TYPE_HEADER;
-            } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow || position == restrictionReasonRow || position == idDcRow) {
+            } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow || position == restrictionReasonRow || position == idDcRow || position == helixNoteRow) {
                 return VIEW_TYPE_TEXT_DETAIL;
             } else if (position == usernameRow || position == setUsernameRow) {
                 return VIEW_TYPE_TEXT_DETAIL_MULTILINE;
@@ -17090,6 +17136,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             put(++pointer, numberRow, sparseIntArray);
             put(++pointer, setUsernameRow, sparseIntArray);
             put(++pointer, idDcRow, sparseIntArray);
+            put(++pointer, helixNoteRow, sparseIntArray);
             put(++pointer, bioRow, sparseIntArray);
             put(++pointer, phoneSuggestionRow, sparseIntArray);
             put(++pointer, phoneSuggestionSectionRow, sparseIntArray);

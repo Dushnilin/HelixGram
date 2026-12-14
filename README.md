@@ -16,8 +16,11 @@
 
 - **Independent package (`app.helixgram.messenger`)** — installs cleanly alongside the official Telegram client.
 - **HelixGram visual identity** — adaptive vector icons (light, dark obsidian, and Material You monochrome) plus full EN/RU settings branding.
-- **Extended customization** — AI / LLM translation & transcription providers, Ghost Mode, local deleted/edited message history, regex message filters, custom chat & UI controls, UnifiedPush support, and enhanced download/upload options.
-- **Automated CI & Signed Releases** — GitHub Actions builds secret-free debug APKs on every push and publishes signed `arm64-v8a` + `universal` APKs with SHA-256 checksums on every `v*` tag.
+- **HelixGram+ Content Freedom** — bypass content/saving restrictions (`noforwards`), transparent Smart Re-upload Forward (including albums) from restricted chats, disable `FLAG_SECURE` everywhere (screenshots & screen recording unlocked on all screens with screenshot notifications blocked), and one-tap saving of one-time (TTL) media.
+- **HelixArchive (ZIP Chat Export)** — background foreground-service export of any chat, forum topic, or selection into `.zip` (including restricted chats), supporting offline interactive HTML viewer, structured JSON, LLM-friendly Markdown, local deleted/edited message merging, date/media/size filters, and optional WinZip AES-256 encryption.
+- **AI Suite** — AI Chat Summary ("What did I miss?" with clickable message jump links), AI Compose Editor in the chat input menu, and automatic key-takeaway summaries for long voice/video messages (powered by your configured LLM provider).
+- **Privacy & Power User Tools** — Global Deleted & Edited Feed across all chats, Hidden Chats Vault unlocked via secret search PIN, full ad & sponsored content blocking, EXIF/GPS metadata stripping even when sending photos as files, automatic URL tracker cleaning (`utm_*`, `fbclid`, `yclid`, etc.), batch selection actions, cloud-synced local contact/chat notes, and local contact profile change history.
+- **Automated CI & Signed Releases** — GitHub Actions caches prebuilt native `.so` libraries by JNI tree SHA + parallel 4-ABI matrix builds, publishing signed `arm64-v8a` + `universal` APKs with SHA-256 checksums on GitHub Releases.
 
 ## APK Verification
 
