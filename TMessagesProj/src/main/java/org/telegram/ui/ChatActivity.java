@@ -368,6 +368,8 @@ import org.telegram.ui.iv.RichEditorListView;
 import org.telegram.ui.iv.RichHtml;
 import org.telegram.utils.glass.GlassEngine;
 import org.telegram.utils.glass.positions.GlassPositionsArray;
+import org.telegram.utils.recorder.round.RoundVideoSession;
+import org.telegram.utils.settings.SharedSettings;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
@@ -2654,10 +2656,7 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public void setVideoRecordingCameraFront(boolean front) {
-            checkInstantCameraView();
-            if (instantCameraView != null) {
-                instantCameraView.setUseFrontCamera(front);
-            }
+            SharedSettings.roundVideoLastCamera.set(front ? RoundVideoSession.CameraFacing.FRONT : RoundVideoSession.CameraFacing.BACK);
         }
 
         @Override

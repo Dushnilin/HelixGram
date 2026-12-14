@@ -447,13 +447,19 @@ public class SharedConfig {
         public static ProxyInfo fromUrl(String url) {
             Uri lnk = Uri.parse(url);
             if (lnk == null) throw new IllegalArgumentException(url);
-            return new ProxyInfo(
-                    lnk.getQueryParameter("server"),
-                    Utilities.parseInt(lnk.getQueryParameter("port")),
-                    lnk.getQueryParameter("user"),
-                    lnk.getQueryParameter("pass"),
-                    lnk.getQueryParameter("secret")
-            );
+            ProxySettings settings = ProxySettings.fromUri(lnk);
+            if (settings == null) {
+                final String secret = lnk.getQueryParameter("secret");
+                settings = ProxySettings.builder()
+                        .setType(TextUtils.isEmpty(secret) ? ProxySettings.Type.SOCKS5 : ProxySettings.Type.MTPROTO)
+                        .setAddress(lnk.getQueryParameter("server"))
+                        .setPort(Utilities.parseInt(lnk.getQueryParameter("port")))
+                        .setUser(lnk.getQueryParameter("user"))
+                        .setPassword(lnk.getQueryParameter("pass"))
+                        .setSecret(secret)
+                        .build();
+            }
+            return new ProxyInfo(settings);
         }
     }
 
@@ -1473,9 +1479,9 @@ public class SharedConfig {
         boolean finalEnable = enable;
         Utilities.globalQueue.postRunnable(() -> {
             if (finalEnable) {
-                ConnectionsManager.setProxySettings(true, finalInfo.address, finalInfo.port, finalInfo.username, finalInfo.password, finalInfo.secret);
+                ConnectionsManager.setProxySettings(true, finalInfo.settings);
             } else {
-                ConnectionsManager.setProxySettings(false, "", 0, "", "", "");
+                ConnectionsManager.setProxySettings(false, null);
             }
             AndroidUtilities.runOnUIThread(() -> NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.proxySettingsChanged));
 

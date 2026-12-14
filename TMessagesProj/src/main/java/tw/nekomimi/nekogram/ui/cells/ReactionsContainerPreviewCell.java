@@ -25,9 +25,9 @@ import org.telegram.ui.ActionBar.INavigationLayout;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.BackgroundGradientDrawable;
 import org.telegram.ui.Components.LayoutHelper;
-import org.telegram.ui.Components.MotionBackgroundDrawable;
 import org.telegram.ui.Components.ReactionsContainerLayout;
 import org.telegram.ui.Stories.recorder.StoryEntry;
+import org.telegram.utils.wallpaper.drawable.MotionBackgroundDrawable;
 
 @SuppressLint({"ViewConstructor", "ClickableViewAccessibility"})
 public class ReactionsContainerPreviewCell extends LinearLayout {

@@ -949,9 +949,6 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             telegramLogoView.setTranslationX(titleView.getTranslationX() + dp(1));
             telegramLogoView.setTranslationY(bottomY - barOffset + dp(14 + FAKE_TOP_PADDING + 4.333f) + translationOffset /*titleView.getTranslationY() + dpf2(37.33f)*/);
 
-            emojiStatusView.setTranslationX(titleView.getTranslationX() - dpf2(3.33f) + telegramLogoView.getMeasuredWidth());
-            emojiStatusView.setTranslationY(bottomY - barOffset + dp(14 - 11 + FAKE_TOP_PADDING + 4.333f) + translationOffset);
-
             subtitleOverlayContainer.setTranslationX(titleView.getTranslationX());
             subtitleOverlayContainer.setTranslationY(bottomY - barOffset + dp(15 + FAKE_TOP_PADDING + 4.333f + 8));
         }
@@ -1179,8 +1176,8 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             if (statusDrawable != null) {
                 statusDrawable.setColor(getThemedColor(Theme.key_profile_verifiedBackground));
             }
-            if (emojiStatusView != null) {
-                emojiStatusView.invalidate();
+            if (telegramLogoView != null) {
+                telegramLogoView.invalidate();
             }
         } catch (Exception e) {
             FileLog.e(e);
