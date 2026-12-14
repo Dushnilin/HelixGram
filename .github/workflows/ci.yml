@@ -114,7 +114,7 @@ jobs:
           export BUILD_TIMESTAMP=$(date +%s)
           BUILD_TYPE="${{ inputs.build_type || 'debug' }}"
           TASK_SUFFIX="$(echo "${BUILD_TYPE:0:1}" | tr '[:lower:]' '[:upper:]')${BUILD_TYPE:1}"
-          ./gradlew "TMessagesProj:assemble${TASK_SUFFIX}"
+          ./gradlew "TMessagesProj:assemble${TASK_SUFFIX}" --stacktrace
 
       - name: Upload APK Artifacts
         if: env.NATIVE_TARGET != 'SKIP'

@@ -34,25 +34,27 @@ class TelegramBuildAppPlugin : Plugin<Project> {
                 ?: error("Apply com.android.application before org.telegram.build-app-plugin")
         val telegramApp = project.extensions.create("telegramApp", TelegramAppExtension::class.java)
 
-        // Only release is built for every flavor; other build types only for afat.
+        // Only release is built for every flavor; other build types only for afat (when minApi flavors are defined).
         androidComponents.beforeVariants { variant ->
             val flavors = variant.productFlavors.map { it.second }
-            if (variant.buildType != "release" && "afat" !in flavors) {
+            if (flavors.isNotEmpty() && variant.buildType != "release" && "afat" !in flavors) {
                 variant.enable = false
             }
         }
 
         androidComponents.onVariants { variant ->
-            val flavor = variant.productFlavors.single { it.first == "minApi" }.second
-            val abiVersionCode = ABI_VERSION_CODES[flavor]
-                ?: error("No version code digit for flavor '$flavor' in ${project.path}")
-            val baseVersionCode = project.extensions.getByType(ApplicationExtension::class.java)
-                .defaultConfig.versionCode
-                ?: error("defaultConfig.versionCode is not set in ${project.path}")
-            (variant as ApplicationVariant).outputs.forEach { output ->
-                output.versionCode.set(baseVersionCode * 10 + abiVersionCode)
-                if (telegramApp.apkName.isPresent) {
-                    output.outputFileName.set(telegramApp.apkName)
+            val flavor = variant.productFlavors.firstOrNull { it.first == "minApi" }?.second
+            if (flavor != null) {
+                val abiVersionCode = ABI_VERSION_CODES[flavor]
+                    ?: error("No version code digit for flavor '$flavor' in ${project.path}")
+                val baseVersionCode = project.extensions.getByType(ApplicationExtension::class.java)
+                    .defaultConfig.versionCode
+                    ?: error("defaultConfig.versionCode is not set in ${project.path}")
+                (variant as ApplicationVariant).outputs.forEach { output ->
+                    output.versionCode.set(baseVersionCode * 10 + abiVersionCode)
+                    if (telegramApp.apkName.isPresent) {
+                        output.outputFileName.set(telegramApp.apkName)
+                    }
                 }
             }
         }
