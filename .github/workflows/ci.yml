@@ -50,14 +50,51 @@ jobs:
       CCACHE_COMPILERCHECK: "%compiler% -dumpmachine; %compiler% -dumpversion"
       CCACHE_HARDLINK: "true"
       CCACHE_NOHASHDIR: "true"
-      CCACHE_MAXSIZE: "10G"
+      CCACHE_BASEDIR: "${{ github.workspace }}"
+      CCACHE_MAXSIZE: "4G"
       NATIVE_TARGET: ${{ inputs.native_target || 'arm64-v8a' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
           fetch-depth: 1
-          submodules: recursive
+          submodules: false
+
+      - name: Compute Native Cache Key
+        id: native-key
+        run: |
+          BUILD_TYPE="${{ inputs.build_type || 'debug' }}"
+          NATIVE_TARGET="${{ inputs.native_target || 'arm64-v8a' }}"
+          JNI_TREE=$(git rev-parse HEAD:TMessagesProj/jni)
+          CMAKE_SIG=$(grep -E "ndkVersion|ANDROID_STL|ANDROID_PLATFORM|ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES|targets 'tmessages|version = '3\." \
+            TMessagesProj/build.gradle buildSrc/src/main/kotlin/org/telegram/plugin/TelegramBuildPlugin.kt 2>/dev/null | sha256sum | awk '{print $1}')
+          NATIVE_HASH=$(printf '%s-%s' "$JNI_TREE" "$CMAKE_SIG" | sha256sum | cut -c1-16)
+          CACHE_KEY="native-libs-v1-${BUILD_TYPE}-${NATIVE_TARGET}-${NATIVE_HASH}"
+          echo "build_type=${BUILD_TYPE}" >> "$GITHUB_OUTPUT"
+          echo "native_target=${NATIVE_TARGET}" >> "$GITHUB_OUTPUT"
+          echo "native_hash=${NATIVE_HASH}" >> "$GITHUB_OUTPUT"
+          echo "cache_key=${CACHE_KEY}" >> "$GITHUB_OUTPUT"
+          echo "Native cache key: ${CACHE_KEY}"
+
+      - name: Restore Prebuilt Native Libs
+        id: native-cache
+        if: steps.native-key.outputs.native_target != 'SKIP'
+        uses: actions/cache@v6
+        with:
+          path: TMessagesProj/jniLibs
+          key: ${{ steps.native-key.outputs.cache_key }}
+
+      - name: Init Required Submodules
+        run: |
+          if [ "${{ steps.native-cache.outputs.cache-hit }}" = "true" ] || [ "${{ steps.native-key.outputs.native_target }}" = "SKIP" ]; then
+            echo "Using cached native libs / SKIP mode — checking out only Java/Gradle submodules"
+            git submodule update --init --depth 1 TMessagesProj_Modules/media TMessagesProj_Modules/jlatexmath \
+              || git submodule update --init TMessagesProj_Modules/media TMessagesProj_Modules/jlatexmath
+          else
+            echo "Native cache miss — checking out all submodules for CMake build"
+            git submodule update --init --recursive --depth 1 \
+              || git submodule update --init --recursive
+          fi
 
       - name: Set up JDK 21
         uses: actions/setup-java@v5
@@ -66,9 +103,12 @@ jobs:
           java-version: '21'
 
       - name: Set up Ccache
+        if: steps.native-key.outputs.native_target != 'SKIP' && steps.native-cache.outputs.cache-hit != 'true'
         uses: hendrikmuhs/ccache-action@v1.2.23
         with:
-          append-timestamp: false
+          key: ccache-${{ steps.native-key.outputs.build_type }}-${{ steps.native-key.outputs.native_target }}
+          max-size: 4G
+          append-timestamp: true
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
@@ -79,7 +119,7 @@ jobs:
           packages: "build-tools;36.0.0 ndk;27.2.12479018 platforms;android-37.0"
 
       - name: Install Native Build Dependencies
-        if: env.NATIVE_TARGET != 'SKIP'
+        if: steps.native-key.outputs.native_target != 'SKIP' && steps.native-cache.outputs.cache-hit != 'true'
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends --yes nasm
@@ -103,23 +143,81 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > TMessagesProj/release.keystore
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > TMessagesProj/release.keystore
           fi
 
       - name: Gradle Build
         env:
           LOCAL_PROPERTIES: ${{ secrets.LOCAL_PROPERTIES }}
           COMMIT_ID: ${{ github.sha }}
+          SKIP_NATIVE_BUILD: ${{ steps.native-cache.outputs.cache-hit == 'true' && 'true' || 'false' }}
         run: |
           export BUILD_TIMESTAMP=$(date +%s)
-          BUILD_TYPE="${{ inputs.build_type || 'debug' }}"
+          BUILD_TYPE="${{ steps.native-key.outputs.build_type }}"
           TASK_SUFFIX="$(echo "${BUILD_TYPE:0:1}" | tr '[:lower:]' '[:upper:]')${BUILD_TYPE:1}"
+          echo "Running assemble${TASK_SUFFIX} (SKIP_NATIVE_BUILD=${SKIP_NATIVE_BUILD})"
           ./gradlew "TMessagesProj:assemble${TASK_SUFFIX}" --stacktrace
 
+      - name: Populate Prebuilt Native Cache
+        if: steps.native-key.outputs.native_target != 'SKIP' && steps.native-cache.outputs.cache-hit != 'true'
+        run: |
+          STRIP="${ANDROID_HOME}/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
+          BUILD_TYPE="${{ steps.native-key.outputs.build_type }}"
+          CXX_VARIANT="Debug"
+          if [ "$BUILD_TYPE" != "debug" ]; then
+            CXX_VARIANT="RelWithDebInfo"
+          fi
+          if [ "${{ steps.native-key.outputs.native_target }}" = "universal" ]; then
+            ABIS="arm64-v8a armeabi-v7a x86 x86_64"
+          else
+            ABIS="${{ steps.native-key.outputs.native_target }}"
+          fi
+          rm -rf TMessagesProj/jniLibs
+          for abi in $ABIS; do
+            mkdir -p "TMessagesProj/jniLibs/${abi}"
+            for lib in libtmessages.49.so libtwidget.so; do
+              SRC=$(find "TMessagesProj/build/intermediates/cxx/${CXX_VARIANT}" -path "*/obj/${abi}/${lib}" -type f | head -n 1)
+              if [ -z "$SRC" ]; then
+                echo "::error::Missing built native lib ${lib} for ${abi}"
+                exit 1
+              fi
+              cp "$SRC" "TMessagesProj/jniLibs/${abi}/${lib}"
+              "$STRIP" --strip-debug "TMessagesProj/jniLibs/${abi}/${lib}"
+            done
+          done
+          ls -lh TMessagesProj/jniLibs/*/*.so
+
+      - name: Verify APK Integrity
+        if: steps.native-key.outputs.native_target != 'SKIP'
+        run: |
+          shopt -s globstar nullglob
+          APKS=(TMessagesProj/build/outputs/apk/**/*.apk)
+          if [ "${#APKS[@]}" -eq 0 ]; then
+            echo "::error::No APKs produced"
+            exit 1
+          fi
+          for apk in "${APKS[@]}"; do
+            echo "Verifying $apk"
+            LIST=$(unzip -lv "$apk")
+            echo "$LIST" | grep -E 'assets/emoji\.pack|lib/.*/lib(tmessages\.49|twidget)\.so'
+            if ! echo "$LIST" | grep -qE 'Stored.*assets/emoji\.pack$'; then
+              echo "::error::assets/emoji.pack MUST be Stored (uncompressed) in $apk"
+              exit 1
+            fi
+            if ! echo "$LIST" | grep -q 'libtmessages\.49\.so'; then
+              echo "::error::Missing libtmessages.49.so in $apk"
+              exit 1
+            fi
+            if ! echo "$LIST" | grep -q 'libtwidget\.so'; then
+              echo "::error::Missing libtwidget.so in $apk"
+              exit 1
+            fi
+          done
+
       - name: Upload APK Artifacts
-        if: env.NATIVE_TARGET != 'SKIP'
+        if: steps.native-key.outputs.native_target != 'SKIP'
         uses: actions/upload-artifact@v7
         with:
-          name: HelixGram-${{ inputs.build_type || 'debug' }}-${{ inputs.native_target || 'arm64-v8a' }}
+          name: HelixGram-${{ steps.native-key.outputs.build_type }}-${{ steps.native-key.outputs.native_target }}
           path: TMessagesProj/build/outputs/apk/**/*.apk
           if-no-files-found: error

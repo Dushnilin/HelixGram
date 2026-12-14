@@ -19,37 +19,174 @@ on:
         required: false
         default: false
         type: boolean
+      release_tag:
+        description: 'Optional tag name for workflow_dispatch release (e.g. v13.4.6.1)'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: write
 
 jobs:
-  build:
-    name: Release Gradle Build
+  native:
+    name: Native Libs (${{ matrix.abi }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: ${{ fromJSON((inputs.native_target || 'universal') == 'arm64-v8a' && '["arm64-v8a"]' || '["arm64-v8a","armeabi-v7a","x86","x86_64"]') }}
     env:
       CCACHE_COMPILERCHECK: "%compiler% -dumpmachine; %compiler% -dumpversion"
       CCACHE_HARDLINK: "true"
       CCACHE_NOHASHDIR: "true"
-      CCACHE_MAXSIZE: "10G"
-      NATIVE_TARGET: ${{ inputs.native_target || 'universal' }}
+      CCACHE_BASEDIR: "${{ github.workspace }}"
+      CCACHE_MAXSIZE: "2G"
+      NATIVE_TARGET: ${{ matrix.abi }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
           fetch-depth: 1
-          submodules: recursive
+          submodules: false
+
+      - name: Compute Native Cache Key
+        id: native-key
+        run: |
+          JNI_TREE=$(git rev-parse HEAD:TMessagesProj/jni)
+          CMAKE_SIG=$(grep -E "ndkVersion|ANDROID_STL|ANDROID_PLATFORM|ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES|targets 'tmessages|version = '3\." \
+            TMessagesProj/build.gradle buildSrc/src/main/kotlin/org/telegram/plugin/TelegramBuildPlugin.kt 2>/dev/null | sha256sum | awk '{print $1}')
+          NATIVE_HASH=$(printf '%s-%s' "$JNI_TREE" "$CMAKE_SIG" | sha256sum | cut -c1-16)
+          CACHE_KEY="native-libs-v1-release-${{ matrix.abi }}-${NATIVE_HASH}"
+          echo "cache_key=${CACHE_KEY}" >> "$GITHUB_OUTPUT"
+          echo "Native cache key: ${CACHE_KEY}"
+
+      - name: Restore Prebuilt Native Libs
+        id: native-cache
+        uses: actions/cache@v6
+        with:
+          path: TMessagesProj/jniLibs/${{ matrix.abi }}
+          key: ${{ steps.native-key.outputs.cache_key }}
+
+      - name: Init Submodules (Cache Miss)
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        run: |
+          git submodule update --init --recursive --depth 1 \
+            || git submodule update --init --recursive
 
       - name: Set up JDK 21
+        if: steps.native-cache.outputs.cache-hit != 'true'
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '21'
 
       - name: Set up Ccache
+        if: steps.native-cache.outputs.cache-hit != 'true'
         uses: hendrikmuhs/ccache-action@v1.2.23
         with:
-          append-timestamp: false
+          key: ccache-release-${{ matrix.abi }}
+          max-size: 2G
+          append-timestamp: true
+
+      - name: Set up Gradle
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+
+      - name: Set up Android SDK Tools
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "build-tools;36.0.0 ndk;27.2.12479018 platforms;android-37.0"
+
+      - name: Install Native Build Dependencies
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends --yes nasm
+
+      - name: Configure Android SDK & Gradle Memory
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        run: |
+          echo "sdk.dir=${ANDROID_HOME}" >> local.properties
+          MEMORY_KB=$(awk '/MemTotal/ {print $2}' /proc/meminfo)
+          MEMORY_GB=$((MEMORY_KB / 1024 / 1024))
+          if [ "$MEMORY_GB" -ge 12 ]; then
+            sed -i '/^org\.gradle\.jvmargs=/d' gradle.properties
+            echo "org.gradle.jvmargs=-Xmx8G -XX:MaxMetaspaceSize=2G -XX:+UseParallelGC -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8" >> gradle.properties
+          fi
+
+      - name: Build Native Libs (${{ matrix.abi }})
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        run: |
+          ./gradlew ":TMessagesProj:buildCMakeRelWithDebInfo[${{ matrix.abi }}][tmessages.49,twidget]"
+          STRIP="${ANDROID_HOME}/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
+          mkdir -p "TMessagesProj/jniLibs/${{ matrix.abi }}"
+          for lib in libtmessages.49.so libtwidget.so; do
+            SRC=$(find TMessagesProj/build/intermediates/cxx/RelWithDebInfo -path "*/obj/${{ matrix.abi }}/${lib}" -type f | head -n 1)
+            if [ -z "$SRC" ]; then
+              echo "::error::Missing built native lib ${lib} for ${{ matrix.abi }}"
+              exit 1
+            fi
+            cp "$SRC" "TMessagesProj/jniLibs/${{ matrix.abi }}/${lib}"
+            "$STRIP" --strip-debug "TMessagesProj/jniLibs/${{ matrix.abi }}/${lib}"
+          done
+
+      - name: Verify Native Libs
+        run: |
+          ls -lh "TMessagesProj/jniLibs/${{ matrix.abi }}/libtmessages.49.so" "TMessagesProj/jniLibs/${{ matrix.abi }}/libtwidget.so"
+
+      - name: Upload Native Lib Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-lib-${{ matrix.abi }}
+          path: TMessagesProj/jniLibs/${{ matrix.abi }}/*.so
+          retention-days: 1
+          if-no-files-found: error
+
+  build:
+    name: Package & Publish Release APK
+    needs: native
+    runs-on: ubuntu-latest
+    env:
+      NATIVE_TARGET: ${{ inputs.native_target || 'universal' }}
+      SKIP_NATIVE_BUILD: "true"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          submodules: false
+
+      - name: Init Java/Gradle Submodules
+        run: |
+          git submodule update --init --depth 1 TMessagesProj_Modules/media TMessagesProj_Modules/jlatexmath \
+            || git submodule update --init TMessagesProj_Modules/media TMessagesProj_Modules/jlatexmath
+
+      - name: Download Prebuilt Native Libs
+        uses: actions/download-artifact@v8
+        with:
+          pattern: native-lib-*
+          path: native-libs-dl
+          merge-multiple: false
+
+      - name: Stage Prebuilt Native Libs
+        run: |
+          rm -rf TMessagesProj/jniLibs
+          for dir in native-libs-dl/native-lib-*; do
+            abi="${dir##*native-lib-}"
+            mkdir -p "TMessagesProj/jniLibs/${abi}"
+            cp "${dir}"/*.so "TMessagesProj/jniLibs/${abi}/"
+          done
+          ls -lh TMessagesProj/jniLibs/*/*.so
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
@@ -58,11 +195,6 @@ jobs:
         uses: android-actions/setup-android@v4
         with:
           packages: "build-tools;36.0.0 ndk;27.2.12479018 platforms;android-37.0"
-
-      - name: Install Native Build Dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends --yes nasm
 
       - name: Configure Android SDK Path
         run: |
@@ -91,9 +223,11 @@ jobs:
       - name: Build Release APK
         env:
           LOCAL_PROPERTIES: ${{ secrets.LOCAL_PROPERTIES }}
-          COMMIT_ID: ${{ github.ref_type == 'tag' && '' || github.sha }}
         run: |
           export BUILD_TIMESTAMP=$(date +%s)
+          if [ "${GITHUB_REF_TYPE}" != "tag" ] && [ -z "${{ inputs.release_tag }}" ]; then
+            export COMMIT_ID="${GITHUB_SHA}"
+          fi
           ./gradlew TMessagesProj:assembleRelease
 
       - name: Stage & Verify Release APKs
@@ -124,6 +258,20 @@ jobs:
               CERT_SHA256=$(echo "$RAW_SHA" | sed 's/../&:/g; s/:$//')
               CERT_DN=$(echo "$CERT_OUT" | sed -n 's/.*certificate DN: //p' | head -n 1)
             fi
+            LIST=$(unzip -lv "$apk")
+            echo "$LIST" | grep -E 'assets/emoji\.pack|lib/.*/lib(tmessages\.49|twidget)\.so'
+            if ! echo "$LIST" | grep -qE 'Stored.*assets/emoji\.pack$'; then
+              echo "::error::assets/emoji.pack MUST be Stored (uncompressed) in $apk"
+              exit 1
+            fi
+            if ! echo "$LIST" | grep -q 'libtmessages\.49\.so'; then
+              echo "::error::Missing libtmessages.49.so in $apk"
+              exit 1
+            fi
+            if ! echo "$LIST" | grep -q 'libtwidget\.so'; then
+              echo "::error::Missing libtwidget.so in $apk"
+              exit 1
+            fi
           done
 
           (cd release-assets && sha256sum *.apk > SHA256SUMS.txt)
@@ -135,9 +283,12 @@ jobs:
           fi
 
           TAG="${GITHUB_REF_NAME}"
-          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
+          if [ -n "${{ inputs.release_tag }}" ]; then
+            TAG="${{ inputs.release_tag }}"
+          elif [ "${GITHUB_REF_TYPE}" != "tag" ]; then
             TAG="release-${GITHUB_SHA::7}"
           fi
+          echo "RELEASE_TAG=${TAG}" >> "$GITHUB_ENV"
 
           APP_VER=$(awk -F= '/^APP_VERSION_NAME=/{print $2}' gradle.properties | tr -d '\r')
           APP_CODE=$(awk -F= '/^APP_VERSION_CODE=/{print $2}' gradle.properties | tr -d '\r')
@@ -177,10 +328,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="${GITHUB_REF_NAME}"
-          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
-            TAG="release-${GITHUB_SHA::7}"
-          fi
+          TAG="${RELEASE_TAG}"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release edit "$TAG" \
               --title "HelixGram $TAG" \
@@ -188,6 +336,7 @@ jobs:
             gh release upload "$TAG" release-assets/*.apk release-assets/SHA256SUMS.txt --clobber
           else
             gh release create "$TAG" release-assets/*.apk release-assets/SHA256SUMS.txt \
+              --target "$GITHUB_SHA" \
               --title "HelixGram $TAG" \
               --notes-file release-assets/RELEASE_NOTES.md
           fi
