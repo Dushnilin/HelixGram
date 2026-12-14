@@ -425,4 +425,44 @@
     <string name="HelixContactNotesDesc">Личные заметки в профиле, синхронизируемые с облачными настройками.</string>
     <string name="HelixProfileHistory">История изменений профилей</string>
     <string name="HelixProfileHistoryDesc">Локально фиксировать смены имени, @username, био и аватарок контактов.</string>
+
+    <!-- Wave 2: AI Tools & Privacy -->
+    <string name="HelixAiNotConfigured">Сначала укажите API-ключ LLM в настройках переводчика.</string>
+    <string name="HelixAiRequestFailed">Ошибка AI-запроса: %1$s</string>
+    <string name="HelixAiLoading">Думаю…</string>
+    <string name="HelixAiSummaryTitle">AI-выжимка чата</string>
+    <string name="HelixAiSummaryMenu">AI-выжимка (Что я пропустил?)</string>
+    <string name="HelixAiSummaryUnread">Суммировать непрочитанные (%1$d)</string>
+    <string name="HelixAiSummaryLast50">Суммировать последние 50 сообщений</string>
+    <string name="HelixAiSummaryLast100">Суммировать последние 100 сообщений</string>
+    <string name="HelixAiSummarySelected">Суммировать выделенные (%1$d)</string>
+    <string name="HelixAiSummaryEmpty">Нет текстовых сообщений для выжимки.</string>
+    <string name="HelixAiSummaryCopied">Выжимка скопирована</string>
+    <string name="HelixAiComposeTitle">AI-редактор текста</string>
+    <string name="HelixAiActionFixGrammar">Исправить ошибки и стиль</string>
+    <string name="HelixAiActionShorten">Сделать короче и яснее</string>
+    <string name="HelixAiActionFormal">Деловой тон</string>
+    <string name="HelixAiActionFriendly">Дружелюбный тон</string>
+    <string name="HelixAiActionTranslateEn">Перевести на английский</string>
+    <string name="HelixAiActionTranslateRu">Перевести на русский</string>
+    <string name="HelixAiVoiceSummaryLabel">Главное</string>
+
+    <string name="HelixGlobalDeletedTitle">Лента удалённых и правок</string>
+    <string name="HelixGlobalDeletedSearchHint">Поиск по тексту или чату…</string>
+    <string name="HelixGlobalDeletedEmpty">Сохранённых удалённых или изменённых сообщений пока нет.</string>
+    <string name="HelixGlobalDeletedTabAll">Все</string>
+    <string name="HelixGlobalDeletedTabDeleted">Удалённые</string>
+    <string name="HelixGlobalDeletedTabEdited">Изменённые</string>
+    <string name="HelixGlobalDeletedTagDeleted">удалено</string>
+    <string name="HelixGlobalDeletedTagEdited">изменено</string>
+    <string name="HelixGlobalDeletedOpenChat">Открыть чат</string>
+    <string name="HelixGlobalDeletedCopyText">Копировать текст</string>
+
+    <string name="HelixVaultTitle">Сейф скрытых чатов</string>
+    <string name="HelixVaultEmpty">Скрытых чатов пока нет. Удерживайте любой чат в списке, чтобы спрятать его сюда.</string>
+    <string name="HelixVaultHideChat">Скрыть в сейф</string>
+    <string name="HelixVaultUnhideChat">Вернуть из сейфа</string>
+    <string name="HelixVaultChatHidden">Чат перенесён в скрытый сейф</string>
+    <string name="HelixVaultChatUnhidden">Чат возвращён в общий список</string>
+    <string name="HelixVaultSetPinFirst">Сначала задайте код сейфа в настройках HelixGram+</string>
 </resources>

@@ -441,4 +441,44 @@
     <string name="HelixContactNotesDesc">Add private local notes on profiles, synced with Cloud Settings.</string>
     <string name="HelixProfileHistory">Profile Change History</string>
     <string name="HelixProfileHistoryDesc">Locally track when contacts change their name, username, bio, or photo.</string>
+
+    <!-- Wave 2: AI Tools & Privacy -->
+    <string name="HelixAiNotConfigured">Configure an LLM API key in Translator Settings first.</string>
+    <string name="HelixAiRequestFailed">AI request failed: %1$s</string>
+    <string name="HelixAiLoading">Thinking…</string>
+    <string name="HelixAiSummaryTitle">AI Chat Summary</string>
+    <string name="HelixAiSummaryMenu">AI Summary (What did I miss?)</string>
+    <string name="HelixAiSummaryUnread">Summarize unread (%1$d)</string>
+    <string name="HelixAiSummaryLast50">Summarize last 50 messages</string>
+    <string name="HelixAiSummaryLast100">Summarize last 100 messages</string>
+    <string name="HelixAiSummarySelected">Summarize selected (%1$d)</string>
+    <string name="HelixAiSummaryEmpty">No text messages found to summarize.</string>
+    <string name="HelixAiSummaryCopied">Summary copied</string>
+    <string name="HelixAiComposeTitle">AI Compose Editor</string>
+    <string name="HelixAiActionFixGrammar">Fix grammar &amp; spelling</string>
+    <string name="HelixAiActionShorten">Make shorter &amp; clearer</string>
+    <string name="HelixAiActionFormal">Professional tone</string>
+    <string name="HelixAiActionFriendly">Friendly tone</string>
+    <string name="HelixAiActionTranslateEn">Translate to English</string>
+    <string name="HelixAiActionTranslateRu">Translate to Russian</string>
+    <string name="HelixAiVoiceSummaryLabel">Key takeaways</string>
+
+    <string name="HelixGlobalDeletedTitle">Deleted &amp; Edited Feed</string>
+    <string name="HelixGlobalDeletedSearchHint">Search by text or chat…</string>
+    <string name="HelixGlobalDeletedEmpty">No saved deleted or edited messages yet.</string>
+    <string name="HelixGlobalDeletedTabAll">All</string>
+    <string name="HelixGlobalDeletedTabDeleted">Deleted</string>
+    <string name="HelixGlobalDeletedTabEdited">Edited</string>
+    <string name="HelixGlobalDeletedTagDeleted">deleted</string>
+    <string name="HelixGlobalDeletedTagEdited">edited</string>
+    <string name="HelixGlobalDeletedOpenChat">Open chat</string>
+    <string name="HelixGlobalDeletedCopyText">Copy text</string>
+
+    <string name="HelixVaultTitle">Hidden Chats Vault</string>
+    <string name="HelixVaultEmpty">No hidden chats yet. Long-press any chat in the list to hide it here.</string>
+    <string name="HelixVaultHideChat">Hide in Vault</string>
+    <string name="HelixVaultUnhideChat">Unhide from Vault</string>
+    <string name="HelixVaultChatHidden">Chat moved to Hidden Vault</string>
+    <string name="HelixVaultChatUnhidden">Chat restored to main list</string>
+    <string name="HelixVaultSetPinFirst">Set a Vault PIN in HelixGram+ settings first</string>
 </resources>

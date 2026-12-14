@@ -509,6 +509,7 @@ public class ChatActivity extends BaseFragment implements
     private final static int nkbtn_clearDeleted = 2100;
     private final static int nkbtn_viewDeleted = 2101;
     private final static int helixbtn_archive_zip = 2120;
+    private final static int helixbtn_ai_summary = 2121;
 
     public int shareAlertDebugMode = DEBUG_SHARE_ALERT_MODE_NORMAL;
     public boolean shareAlertDebugTopicsSlowMotion;
@@ -5008,6 +5009,9 @@ public class ChatActivity extends BaseFragment implements
             if (NaConfig.INSTANCE.getChatMenuItemViewDeleted().Bool() && NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool()) headerItem.lazilyAddSubItem(nkbtn_viewDeleted, R.drawable.msg_view_file, getString(R.string.ViewDeleted));
             if (NaConfig.INSTANCE.getChatMenuItemClearDeleted().Bool() && NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool()) headerItem.lazilyAddSubItem(nkbtn_clearDeleted, R.drawable.msg_clear, getString(R.string.ClearDeleted));
             headerItem.lazilyAddSubItem(helixbtn_archive_zip, R.drawable.msg_archive, getString(R.string.HelixArchiveTitle));
+            if (app.helixgram.HelixConfig.aiSummaryEnabled.Bool()) {
+                headerItem.lazilyAddSubItem(helixbtn_ai_summary, R.drawable.magic_stick_solar, getString(R.string.HelixAiSummaryMenu));
+            }
             if (!isTopic) {
                 if (NaConfig.INSTANCE.getChatMenuItemDeleteOwnMessages().Bool() && (ChatObject.isMegagroup(currentChat) || currentChat != null && !ChatObject.isChannel(currentChat))) {
                     headerItem.lazilyAddSubItem(nkheaderbtn_zibi, R.drawable.msg_delete, LocaleController.getString(R.string.DeleteAllFromSelf));
@@ -48151,6 +48155,8 @@ public class ChatActivity extends BaseFragment implements
         } else if (id == helixbtn_archive_zip) {
             String title = currentChat != null ? currentChat.title : (currentUser != null ? UserObject.getUserName(currentUser) : ("chat_" + dialog_id));
             app.helixgram.archive.ChatArchiveDialog.show(getParentActivity(), currentAccount, dialog_id, getTopicId(), title, null, themeDelegate);
+        } else if (id == helixbtn_ai_summary) {
+            app.helixgram.ai.ChatSummaryHelper.showSummaryPicker(this, null);
         }
     }
 
@@ -51838,6 +51844,9 @@ public class ChatActivity extends BaseFragment implements
             if (NekoConfig.disableVibration.Bool()) {
                 AndroidUtil.disableHapticFeedback(view);
             }
+            return true;
+        } else if (buttonId == ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN && app.helixgram.HelixConfig.aiSummaryEnabled.Bool()) {
+            app.helixgram.ai.ChatSummaryHelper.showSummaryPicker(this, null);
             return true;
         } else {
             return false;

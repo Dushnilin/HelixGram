@@ -1678,6 +1678,17 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
             }
         }
 
+        if (app.helixgram.privacy.HiddenChatsVault.isVaultConfigured() && array != null && !array.isEmpty()) {
+            ArrayList<TLRPC.Dialog> filtered = new ArrayList<>(array.size());
+            for (int i = 0, N = array.size(); i < N; i++) {
+                TLRPC.Dialog d = array.get(i);
+                if (d != null && !app.helixgram.privacy.HiddenChatsVault.isDialogHiddenInList(d.id)) {
+                    filtered.add(d);
+                }
+            }
+            array = filtered;
+        }
+
         dialogsCount = array.size();
         isEmpty = false;
         if (dialogsCount == 0 && parentFragment.isArchive()) {

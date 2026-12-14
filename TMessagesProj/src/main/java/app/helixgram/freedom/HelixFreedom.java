@@ -71,7 +71,7 @@ public final class HelixFreedom {
         if (messageObject == null || messageObject.messageOwner == null) {
             return false;
         }
-        if (messageObject.messageOwner.noforwards || messageObject.ayuDeleted) {
+        if (messageObject.messageOwner.noforwards || messageObject.isAyuDeleted()) {
             return true;
         }
         long dialogId = messageObject.getDialogId();

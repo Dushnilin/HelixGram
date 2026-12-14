@@ -998,6 +998,7 @@ public class TranscribeButton {
             MessagesStorage.getInstance(messageObject.currentAccount).updateMessageVoiceTranscription(messageObject.getDialogId(), messageObject.getId(), text, messageObject.messageOwner);
             AndroidUtilities.runOnUIThread(() -> {
                 NotificationCenter.getInstance(finalMessageObject.currentAccount).postNotificationName(NotificationCenter.voiceTranscriptionUpdate, finalMessageObject, (Long) transcription_id, (String) text, (Boolean) true, (Boolean) true);
+                app.helixgram.ai.VoiceSummaryHelper.maybeSummarizeVoice(finalMessageObject.currentAccount, finalMessageObject, text);
             });
             return true;
         } catch (Exception ignore) {}

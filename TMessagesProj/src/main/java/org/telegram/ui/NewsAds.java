@@ -115,6 +115,11 @@ public class NewsAds {
 
         /** Asks for more ads, unless some wait, a request runs or the server had none this session. */
         public void load(int classGuid, Runnable onLoaded) {
+            app.helixgram.HelixConfig.ensureLoaded();
+            if (app.helixgram.HelixConfig.blockAllAds.Bool()) {
+                exhausted = true;
+                return;
+            }
             if (loading || exhausted || !pending.isEmpty()) return;
             loading = true;
             TL_feed.TL_feed_getSponsoredMessages req = new TL_feed.TL_feed_getSponsoredMessages();

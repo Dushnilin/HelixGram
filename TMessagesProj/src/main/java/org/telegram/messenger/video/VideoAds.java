@@ -196,6 +196,11 @@ public static VideoAds make(
     private void load() {
         if (loading || loaded) return;
 
+        app.helixgram.HelixConfig.ensureLoaded();
+        if (app.helixgram.HelixConfig.blockAllAds.Bool()) {
+            return;
+        }
+
         if (UserConfig.getInstance(currentAccount).isPremium() && MessagesController.getInstance(currentAccount).isSponsoredDisabled()) {
             return;
         }

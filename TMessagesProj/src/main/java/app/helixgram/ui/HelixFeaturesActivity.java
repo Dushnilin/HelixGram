@@ -148,14 +148,7 @@ public class HelixFeaturesActivity extends BaseNekoSettingsActivity {
     }
 
     protected void openGlobalDeletedHistory() {
-        try {
-            Class<?> cls = Class.forName("app.helixgram.privacy.GlobalDeletedHistoryActivity");
-            Object fragment = cls.getDeclaredConstructor().newInstance();
-            if (fragment instanceof org.telegram.ui.ActionBar.BaseFragment) {
-                presentFragment((org.telegram.ui.ActionBar.BaseFragment) fragment);
-            }
-        } catch (Throwable ignored) {
-        }
+        presentFragment(new app.helixgram.privacy.GlobalDeletedHistoryActivity());
     }
 
     private void toggle(View view, ConfigItem item) {

@@ -110,7 +110,7 @@ public final class TtlMediaSaver {
         }
         String ext = mediaType == 0 ? ".jpg" : (mediaType == 1 ? ".mp4" : (mediaType == 3 ? ".ogg" : ""));
         String outName = "HelixTTL_" + messageObject.getId() + "_" + System.currentTimeMillis() + ext;
-        MediaController.saveFile(file.getAbsolutePath(), context, mediaType, outName, mime, () ->
+        MediaController.saveFile(file.getAbsolutePath(), context, mediaType, outName, mime, uri ->
                 AndroidUtilities.runOnUIThread(() ->
                         Toast.makeText(context, LocaleController.getString(R.string.HelixTtlSaved), Toast.LENGTH_SHORT).show()
                 )

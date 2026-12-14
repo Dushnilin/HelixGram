@@ -8288,6 +8288,21 @@ public class ChatActivityEnterView extends FrameLayout implements
                         }
                     }
             );
+            if (app.helixgram.HelixConfig.aiComposeEnabled.Bool() && messageEditText != null && !TextUtils.isEmpty(messageEditText.getText())) {
+                options.add(R.drawable.magic_stick_solar, getString(R.string.HelixAiComposeTitle), () -> {
+                    if (messageSendPreview != null) {
+                        messageSendPreview.dismiss(false);
+                        messageSendPreview = null;
+                    }
+                    String draft = messageEditText.getText().toString();
+                    app.helixgram.ai.AiComposeHelper.showComposeDialog(getContext(), draft, resourcesProvider, rewritten -> {
+                        if (!TextUtils.isEmpty(rewritten) && messageEditText != null) {
+                            messageEditText.setText(rewritten);
+                            messageEditText.setSelection(rewritten.length());
+                        }
+                    });
+                });
+            }
         }
         options.setupSelectors();
         if (sendWhenOnlineButton != null) {

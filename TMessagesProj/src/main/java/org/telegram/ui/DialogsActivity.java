@@ -732,6 +732,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private final static int community_ungroup = 111;
 
     private final static int select_all = 1000;
+    private final static int helix_hide_vault = 1001;
 
     private final static int ARCHIVE_ITEM_STATE_PINNED = 0;
     private final static int ARCHIVE_ITEM_STATE_SHOWED = 1;
@@ -3408,6 +3409,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             @Override
             public void onTextChanged(EditText editText) {
                 String text = editText.getText().toString();
+                if (app.helixgram.privacy.HiddenChatsVault.matchesVaultPin(text)) {
+                    editText.setText("");
+                    showSearch(false, false, false);
+                    app.helixgram.privacy.HiddenChatsVault.openVault(DialogsActivity.this);
+                    return;
+                }
                 if (!text.isEmpty() || (searchViewPager != null && searchViewPager.dialogsSearchAdapter != null && searchViewPager.dialogsSearchAdapter.hasRecentSearch()) || searchFiltersWasShowed || hasStories) {
                     searchWas = true;
                     if (!searchIsShowed) {
@@ -4090,6 +4097,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     hideActionMode(false);
                 } else if (id == pin || id == read || id == delete || id == clear || id == mute || id == archive || id == block || id == archive2 || id == pin2) {
                     performSelectedDialogsAction(selectedDialogs, id, true, false);
+                } else if (id == helix_hide_vault) {
+                    ArrayList<Long> copy = new ArrayList<>(selectedDialogs);
+                    hideActionMode(false);
+                    for (Long did : copy) {
+                        if (did != null) {
+                            if (!app.helixgram.privacy.HiddenChatsVault.hideDialog(getParentActivity(), did)) {
+                                break;
+                            }
+                        }
+                    }
                 } else if (id == select_all) {
                     final int initialSelectedCount = selectedDialogs.size();
                     Runnable selectAllAction = () -> {
@@ -6876,6 +6893,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         clearItem = otherItem.addSubItem(clear, R.drawable.msg_clear, LocaleController.getString(R.string.ClearHistory));
         blockItem = otherItem.addSubItem(block, R.drawable.msg_block, LocaleController.getString(R.string.BlockUser));
         otherItem.addSubItem(select_all, R.drawable.msg_select_between_solar, LocaleController.getString(R.string.SelectAll));
+        otherItem.addSubItem(helix_hide_vault, R.drawable.msg_permissions, LocaleController.getString(R.string.HelixVaultHideChat));
 
         muteItem.setOnLongClickListener(e -> {
             performSelectedDialogsAction(selectedDialogs, mute, true, true);
@@ -8880,6 +8898,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 finishPreviewFragment();
             });
             previewMenu[0].addView(markAsUnreadItem);
+
+            ActionBarMenuSubItem hideVaultItem = new ActionBarMenuSubItem(getParentActivity(), false, false);
+            hideVaultItem.setTextAndIcon(LocaleController.getString(R.string.HelixVaultHideChat), R.drawable.msg_permissions);
+            hideVaultItem.setMinimumWidth(160);
+            hideVaultItem.setOnClickListener(e -> {
+                finishPreviewFragment();
+                app.helixgram.privacy.HiddenChatsVault.hideDialog(getParentActivity(), dialogId);
+            });
+            previewMenu[0].addView(hideVaultItem);
         }
 
         final boolean[] hasPinAction = new boolean[1];
