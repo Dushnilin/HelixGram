@@ -73,11 +73,19 @@ abstract class GenerateLocalizationUtilsJavaTask : DefaultTask() {
                 java.appendLine()
                 java.appendLine("        switch (tag) {")
 
+                val exactAliases = linkedMapOf<String, String>()
                 for (tag in languageTags) {
+                    exactAliases[tag] = getLocalizationAssetName(tag)
+                    if (tag.startsWith("in-")) {
+                        exactAliases.putIfAbsent("id-" + tag.substring(3), getLocalizationAssetName(tag))
+                    }
+                }
+
+                for ((tag, assetName) in exactAliases) {
                     java.append("            case \"")
                     java.append(escapeJavaString(tag))
                     java.append("\": return \"")
-                    java.append(getLocalizationAssetName(tag))
+                    java.append(assetName)
                     java.appendLine("\";")
                 }
 
@@ -87,14 +95,28 @@ abstract class GenerateLocalizationUtilsJavaTask : DefaultTask() {
                 java.appendLine()
                 java.appendLine("        switch (language) {")
 
+                val languageFallbacks = linkedMapOf<String, String>()
                 for (tag in languageTags) {
                     if (!tag.contains('-')) {
-                        java.append("            case \"")
-                        java.append(escapeJavaString(tag))
-                        java.append("\": return \"")
-                        java.append(getLocalizationAssetName(tag))
-                        java.appendLine("\";")
+                        languageFallbacks[tag] = getLocalizationAssetName(tag)
                     }
+                }
+                for (tag in languageTags) {
+                    if (tag.contains('-')) {
+                        val base = tag.substringBefore('-')
+                        languageFallbacks.putIfAbsent(base, getLocalizationAssetName(tag))
+                        if (base == "in") {
+                            languageFallbacks.putIfAbsent("id", getLocalizationAssetName(tag))
+                        }
+                    }
+                }
+
+                for ((lang, assetName) in languageFallbacks) {
+                    java.append("            case \"")
+                    java.append(escapeJavaString(lang))
+                    java.append("\": return \"")
+                    java.append(assetName)
+                    java.appendLine("\";")
                 }
 
                 java.appendLine("            default: return null;")

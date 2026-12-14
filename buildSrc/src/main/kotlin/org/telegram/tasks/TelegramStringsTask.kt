@@ -27,12 +27,18 @@ abstract class TelegramStringsTask : DefaultTask() {
     companion object {
         private val GENERATED_EXCLUSIONS = setOf(
             "AppName",
-            "AppNameBeta"
+            "AppNameBeta",
+            "NagramX",
+            "SettingsNax",
+            "AccountSettingsNax"
         )
 
         private val STABLE_IDS_EXCLUSIONS = setOf(
             "AppName",
-            "AppNameBeta"
+            "AppNameBeta",
+            "NagramX",
+            "SettingsNax",
+            "AccountSettingsNax"
         )
 
         private const val STRING_RESOURCE_ID_BASE = 0x7F0FFFFE
@@ -83,7 +89,8 @@ abstract class TelegramStringsTask : DefaultTask() {
 
         // The plugin runs on the application now, so the default localization
         // is composed from two values/strings.xml files.
-        val defaultLocalizationFiles = stringsXml.files.toList()
+        val defaultLocalizationFiles = stringsXml.files
+            .sortedWith(compareBy({ it.name != "strings.xml" }, { it.name }))
 
 
         // Union of all string resources defined in all localizations.
@@ -320,15 +327,38 @@ abstract class TelegramStringsTask : DefaultTask() {
 
         val localizedFilesByTag = linkedMapOf<String, MutableList<File>>()
 
-        for (file in localizationInputFiles) {
+        for (file in localizationInputFiles.sortedWith(compareBy({ it.parentFile.name }, { it.name != "strings.xml" }, { it.name }))) {
             localizedFilesByTag
                 .getOrPut(getLanguageTag(file)) { ArrayList() }
                 .add(file)
         }
 
+        val regionalChildrenByBase = HashMap<String, MutableList<String>>()
+        for (tag in localizedFilesByTag.keys) {
+            if (tag.contains('-')) {
+                val base = tag.substringBefore('-')
+                regionalChildrenByBase.getOrPut(base) { ArrayList() }.add(tag)
+            }
+        }
+
         for ((languageTag, files) in localizedFilesByTag) {
+            val mergedFiles = ArrayList<File>()
+            if (languageTag.contains('-')) {
+                val baseTag = languageTag.substringBefore('-')
+                localizedFilesByTag[baseTag]?.let { mergedFiles.addAll(it) }
+                mergedFiles.addAll(files)
+            } else {
+                mergedFiles.addAll(files)
+                val regionalChildren = regionalChildrenByBase[languageTag]
+                if (regionalChildren != null && regionalChildren.size == 1) {
+                    val onlyChild = regionalChildren[0]
+                    localizedFilesByTag[onlyChild]
+                        ?.filter { it.name != "strings.xml" }
+                        ?.let { mergedFiles.addAll(it) }
+                }
+            }
             addLocalization(
-                files = files,
+                files = mergedFiles,
                 languageTag = languageTag
             )
         }
