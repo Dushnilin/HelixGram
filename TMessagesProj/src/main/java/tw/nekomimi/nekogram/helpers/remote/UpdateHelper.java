@@ -46,6 +46,7 @@ public class UpdateHelper extends BaseRemoteHelper {
         }
         SharedConfig.pendingAppUpdate = null;
         SharedConfig.saveConfig();
+        app.helixgram.updater.GitHubUpdateManager.getInstance().clearCachedUpdates();
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.appUpdateAvailable);
     }
 

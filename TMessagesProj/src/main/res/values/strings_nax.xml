@@ -505,4 +505,20 @@
     <string name="HelixProfileFieldPhoto">Profile photo</string>
     <string name="HelixProfilePhotoChanged">Updated profile photo</string>
     <string name="HelixProfileHistoryCleared">Profile history cleared</string>
+
+    <!-- GitHub Releases Auto-Updater -->
+    <string name="HelixSectionUpdates">Updates (GitHub Releases)</string>
+    <string name="HelixCheckUpdatesNow">Check for Updates</string>
+    <string name="HelixUpdateChecking">Checking GitHub Releases…</string>
+    <string name="HelixUpdateAvailableTitle">HelixGram Update Available</string>
+    <string name="HelixUpdateDownloadAndInstall">Download &amp; Install</string>
+    <string name="HelixUpdateInstallNow">Install Now</string>
+    <string name="HelixUpdateReadyToInstall">APK verified (SHA-256) and ready to install</string>
+    <string name="HelixUpdateOpenGitHub">Open on GitHub</string>
+    <string name="HelixUpdateDownloadingProgress">Downloading %1$d%% (%2$s / %3$s)</string>
+    <string name="HelixUpdateVerifyingSha">Verifying SHA-256 checksum…</string>
+    <string name="HelixUpdateChecksumFailed">SHA-256 verification failed. The downloaded file was discarded.</string>
+    <string name="HelixUpdateDownloadError">Download failed: %1$s</string>
+    <string name="HelixUpdateInstallPermissionTitle">Allow App Installations</string>
+    <string name="HelixUpdateInstallPermissionDesc">Enable installing unknown apps for HelixGram in system settings, then tap Install Now.</string>
 </resources>

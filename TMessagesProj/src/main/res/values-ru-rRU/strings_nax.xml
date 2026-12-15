@@ -489,4 +489,20 @@
     <string name="HelixProfileFieldPhoto">Фото профиля</string>
     <string name="HelixProfilePhotoChanged">Обновлено фото профиля</string>
     <string name="HelixProfileHistoryCleared">История профиля очищена</string>
+
+    <!-- Автообновление с GitHub Releases -->
+    <string name="HelixSectionUpdates">Обновления (GitHub Releases)</string>
+    <string name="HelixCheckUpdatesNow">Проверить обновления</string>
+    <string name="HelixUpdateChecking">Проверка релизов на GitHub…</string>
+    <string name="HelixUpdateAvailableTitle">Доступно обновление HelixGram</string>
+    <string name="HelixUpdateDownloadAndInstall">Скачать и установить</string>
+    <string name="HelixUpdateInstallNow">Установить сейчас</string>
+    <string name="HelixUpdateReadyToInstall">APK проверен (SHA-256) и готов к установке</string>
+    <string name="HelixUpdateOpenGitHub">Открыть на GitHub</string>
+    <string name="HelixUpdateDownloadingProgress">Загрузка %1$d%% (%2$s / %3$s)</string>
+    <string name="HelixUpdateVerifyingSha">Проверка контрольной суммы SHA-256…</string>
+    <string name="HelixUpdateChecksumFailed">Проверка SHA-256 не пройдена. Скачанный файл удалён.</string>
+    <string name="HelixUpdateDownloadError">Ошибка загрузки: %1$s</string>
+    <string name="HelixUpdateInstallPermissionTitle">Разрешение на установку</string>
+    <string name="HelixUpdateInstallPermissionDesc">Разрешите HelixGram установку приложений в системных настройках, затем нажмите «Установить сейчас».</string>
 </resources>

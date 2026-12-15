@@ -14,6 +14,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.BuildConfig;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.AlertDialog;
@@ -23,9 +24,12 @@ import org.telegram.ui.Cells.TextSettingsCell;
 import org.telegram.ui.Components.LayoutHelper;
 
 import app.helixgram.HelixConfig;
+import app.helixgram.updater.GitHubUpdateManager;
 import tw.nekomimi.nekogram.config.ConfigItem;
+import tw.nekomimi.nekogram.helpers.remote.UpdateHelper;
 import tw.nekomimi.nekogram.settings.BaseNekoSettingsActivity;
 import tw.nekomimi.nekogram.ui.cells.HeaderCell;
+import xyz.nextalone.nagram.NaConfig;
 
 public class HelixFeaturesActivity extends BaseNekoSettingsActivity {
 
@@ -61,6 +65,11 @@ public class HelixFeaturesActivity extends BaseNekoSettingsActivity {
     private int contactNotesRow;
     private int profileHistoryRow;
     private int qolDividerRow;
+
+    private int updatesHeaderRow;
+    private int checkUpdatesRow;
+    private int updateChannelRow;
+    private int updatesDividerRow;
 
     @Override
     protected void updateRows() {
@@ -99,6 +108,11 @@ public class HelixFeaturesActivity extends BaseNekoSettingsActivity {
         contactNotesRow = addRow();
         profileHistoryRow = addRow();
         qolDividerRow = addRow();
+
+        updatesHeaderRow = addRow();
+        checkUpdatesRow = addRow();
+        updateChannelRow = addRow();
+        updatesDividerRow = addRow();
     }
 
     @Override
@@ -144,6 +158,51 @@ public class HelixFeaturesActivity extends BaseNekoSettingsActivity {
             toggle(view, HelixConfig.enableContactNotes);
         } else if (position == profileHistoryRow) {
             toggle(view, HelixConfig.enableProfileHistory);
+        } else if (position == checkUpdatesRow) {
+            if (getParentActivity() != null) {
+                Toast.makeText(getParentActivity(), getString(R.string.HelixUpdateChecking), Toast.LENGTH_SHORT).show();
+                GitHubUpdateManager.getInstance().checkForUpdate(getParentActivity(), true, false, null);
+            }
+        } else if (position == updateChannelRow) {
+            showUpdateChannelPicker();
+        }
+    }
+
+    private void showUpdateChannelPicker() {
+        final int[] channels = {
+                UpdateHelper.UPDATE_OFF,
+                UpdateHelper.UPDATE_CHANNEL_RELEASE,
+                UpdateHelper.UPDATE_CHANNEL_BETA
+        };
+        final String[] labels = {
+                getString(R.string.AutoCheckUpdateOFF),
+                getString(R.string.AutoCheckUpdateRelease),
+                getString(R.string.AutoCheckUpdateBeta)
+        };
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), resourcesProvider);
+        builder.setTitle(getString(R.string.AutoCheckUpdateSwitch));
+        builder.setItems(labels, (d, which) -> {
+            int chosen = channels[which];
+            NaConfig.INSTANCE.getAutoUpdateChannel().setConfigInt(chosen);
+            if (chosen == UpdateHelper.UPDATE_OFF) {
+                UpdateHelper.cleanAppUpdate();
+            }
+            if (listAdapter != null) {
+                listAdapter.notifyItemChanged(updateChannelRow);
+            }
+        });
+        showDialog(builder.create());
+    }
+
+    private String getUpdateChannelLabel(int channel) {
+        switch (channel) {
+            case UpdateHelper.UPDATE_OFF:
+                return getString(R.string.AutoCheckUpdateOFF);
+            case UpdateHelper.UPDATE_CHANNEL_BETA:
+                return getString(R.string.AutoCheckUpdateBeta);
+            case UpdateHelper.UPDATE_CHANNEL_RELEASE:
+            default:
+                return getString(R.string.AutoCheckUpdateRelease);
         }
     }
 
@@ -236,6 +295,8 @@ public class HelixFeaturesActivity extends BaseNekoSettingsActivity {
                     cell.setText(getString(R.string.HelixSectionPrivacy));
                 } else if (position == qolHeaderRow) {
                     cell.setText(getString(R.string.HelixSectionQol));
+                } else if (position == updatesHeaderRow) {
+                    cell.setText(getString(R.string.HelixSectionUpdates));
                 }
             } else if (type == TYPE_CHECK) {
                 TextCheckCell cell = (TextCheckCell) holder.itemView;
@@ -285,19 +346,28 @@ public class HelixFeaturesActivity extends BaseNekoSettingsActivity {
                             ? getString(R.string.HelixVaultPinNotSet)
                             : LocaleController.formatString(R.string.HelixVaultPinActiveCount, count);
                     cell.setTextAndValue(getString(R.string.HelixVaultPinTitle), val, true);
+                } else if (position == checkUpdatesRow) {
+                    String ver = "v" + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")";
+                    cell.setTextAndValue(getString(R.string.HelixCheckUpdatesNow), ver, true);
+                } else if (position == updateChannelRow) {
+                    cell.setTextAndValue(
+                            getString(R.string.AutoCheckUpdateSwitch),
+                            getUpdateChannelLabel(NaConfig.INSTANCE.getAutoUpdateChannel().Int()),
+                            false
+                    );
                 }
             }
         }
 
         @Override
         public int getItemViewType(int position) {
-            if (position == freedomHeaderRow || position == archiveHeaderRow || position == aiHeaderRow || position == privacyHeaderRow || position == qolHeaderRow) {
+            if (position == freedomHeaderRow || position == archiveHeaderRow || position == aiHeaderRow || position == privacyHeaderRow || position == qolHeaderRow || position == updatesHeaderRow) {
                 return TYPE_HEADER;
             }
-            if (position == freedomDividerRow || position == archiveDividerRow || position == aiDividerRow || position == privacyDividerRow || position == qolDividerRow) {
+            if (position == freedomDividerRow || position == archiveDividerRow || position == aiDividerRow || position == privacyDividerRow || position == qolDividerRow || position == updatesDividerRow) {
                 return TYPE_SHADOW;
             }
-            if (position == archiveMaxFileMbRow || position == globalDeletedRow || position == hiddenVaultPinRow) {
+            if (position == archiveMaxFileMbRow || position == globalDeletedRow || position == hiddenVaultPinRow || position == checkUpdatesRow || position == updateChannelRow) {
                 return TYPE_SETTINGS;
             }
             return TYPE_CHECK;

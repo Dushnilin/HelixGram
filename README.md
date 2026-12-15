@@ -20,6 +20,7 @@
 - **HelixArchive (ZIP Chat Export)** — background foreground-service export of any chat, forum topic, or selection into `.zip` (including restricted chats), supporting offline interactive HTML viewer, structured JSON, LLM-friendly Markdown, local deleted/edited message merging, date/media/size filters, and optional WinZip AES-256 encryption.
 - **AI Suite** — AI Chat Summary ("What did I miss?" with clickable message jump links), AI Compose Editor in the chat input menu, and automatic key-takeaway summaries for long voice/video messages (powered by your configured LLM provider).
 - **Privacy & Power User Tools** — Global Deleted & Edited Feed across all chats, Hidden Chats Vault unlocked via secret search PIN, full ad & sponsored content blocking, EXIF/GPS metadata stripping even when sending photos as files, automatic URL tracker cleaning (`utm_*`, `fbclid`, `yclid`, etc.), batch selection actions, cloud-synced local contact/chat notes, and local contact profile change history.
+- **Built-in GitHub Releases Auto-Updater** — automatic and manual update checks against GitHub Releases (Stable / Beta / Off channels), automatic ABI matching (`arm64-v8a` / `universal`), in-app download progress, SHA-256 verification against release checksums, and one-tap APK installation.
 - **Automated CI & Signed Releases** — GitHub Actions caches prebuilt native `.so` libraries by JNI tree SHA + parallel 4-ABI matrix builds, publishing signed `arm64-v8a` + `universal` APKs with SHA-256 checksums on GitHub Releases.
 
 ## APK Verification
