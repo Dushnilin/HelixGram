@@ -401,7 +401,10 @@
     <string name="HelixArchiveDate90d">Last 90 days</string>
     <string name="HelixArchiveMaxSize">Max file size</string>
     <string name="HelixArchiveMaxSizeUnlimited">Unlimited</string>
+    <string name="HelixArchiveFileNameHint">Archive file name (.zip)</string>
     <string name="HelixArchivePasswordHint">Optional ZIP password (AES-256)</string>
+    <string name="HelixQrConfirmMessage">Confirm logging in to your account on a new device?\n\nIf you did not scan this QR code yourself, tap Cancel.</string>
+    <string name="HelixQrConfirmAction">Link Device</string>
     <string name="HelixArchiveStart">Export to ZIP</string>
     <string name="HelixArchiveSelectFormat">Select at least one format</string>
     <string name="HelixArchiveChannelName">Chat Archiving</string>

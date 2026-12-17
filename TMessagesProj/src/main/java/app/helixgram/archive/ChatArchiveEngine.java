@@ -155,7 +155,16 @@ public final class ChatArchiveEngine {
 
         String title = resolveChatTitle(opts, mc);
         String timestamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
-        String zipFileName = sanitizeFileName(title, "chat_" + opts.dialogId) + "_" + timestamp + ".zip";
+        String zipFileName;
+        if (!TextUtils.isEmpty(opts.customFileName)) {
+            String rawCustom = opts.customFileName.trim();
+            if (rawCustom.toLowerCase(Locale.US).endsWith(".zip")) {
+                rawCustom = rawCustom.substring(0, rawCustom.length() - 4).trim();
+            }
+            zipFileName = sanitizeFileName(rawCustom, sanitizeFileName(title, "chat_" + opts.dialogId) + "_" + timestamp) + ".zip";
+        } else {
+            zipFileName = sanitizeFileName(title, "chat_" + opts.dialogId) + "_" + timestamp + ".zip";
+        }
 
         File localDir = context.getExternalFilesDir("Archives");
         if (localDir == null) {

@@ -29,6 +29,7 @@ public final class ArchiveModels {
         public boolean formatJson = true;
         public boolean formatMarkdown = false;
         public boolean includeDeletedAndEdits = true;
+        public String customFileName;
         public String password;
     }
 

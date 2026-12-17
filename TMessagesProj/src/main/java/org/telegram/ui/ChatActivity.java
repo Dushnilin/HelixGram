@@ -48156,7 +48156,14 @@ public class ChatActivity extends BaseFragment implements
             });
         } else if (id == helixbtn_archive_zip) {
             String title = currentChat != null ? currentChat.title : (currentUser != null ? UserObject.getUserName(currentUser) : ("chat_" + dialog_id));
-            app.helixgram.archive.ChatArchiveDialog.show(getParentActivity(), currentAccount, dialog_id, getTopicId(), title, null, themeDelegate);
+            long activeTopicId = getTopicId();
+            if (currentChat != null && activeTopicId != 0) {
+                TLRPC.TL_forumTopic topic = getMessagesController().getTopicsController().findTopic(currentChat.id, activeTopicId);
+                if (topic != null && !TextUtils.isEmpty(topic.title)) {
+                    title = title + " — " + topic.title;
+                }
+            }
+            app.helixgram.archive.ChatArchiveDialog.show(getParentActivity(), currentAccount, dialog_id, activeTopicId, title, null, themeDelegate);
         } else if (id == helixbtn_ai_summary) {
             app.helixgram.ai.ChatSummaryHelper.showSummaryPicker(this, null);
         } else if (id == helixbtn_batch_actions) {

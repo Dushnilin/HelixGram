@@ -4290,8 +4290,59 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         } else if (loginToken != null) {
             AlertDialog.Builder builder = new AlertDialog.Builder(LaunchActivity.this);
             builder.setTitle(LocaleController.getString(R.string.AuthAnotherClient));
-            builder.setMessage(LocaleController.getString(R.string.AuthAnotherClientUrl));
-            builder.setPositiveButton(LocaleController.getString(R.string.OK), null);
+            builder.setMessage(LocaleController.getString(R.string.HelixQrConfirmMessage));
+            builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+            builder.setPositiveButton(LocaleController.getString(R.string.HelixQrConfirmAction), (d, which) -> {
+                AlertDialog qrProgress = new AlertDialog(LaunchActivity.this, AlertDialog.ALERT_TYPE_SPINNER);
+                qrProgress.setCanCancel(false);
+                qrProgress.show();
+                try {
+                    String normalized = loginToken.trim()
+                            .replace(" ", "-")
+                            .replace("/", "_")
+                            .replace("+", "-");
+                    byte[] tokenBytes = Base64.decode(normalized, Base64.URL_SAFE);
+                    TLRPC.TL_auth_acceptLoginToken req = new TLRPC.TL_auth_acceptLoginToken();
+                    req.token = tokenBytes;
+                    ConnectionsManager.getInstance(intentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+                        try {
+                            qrProgress.dismiss();
+                        } catch (Exception ignore) {
+                        }
+                        if (response instanceof TLRPC.TL_authorization) {
+                            AlertDialog.Builder okBuilder = new AlertDialog.Builder(LaunchActivity.this);
+                            okBuilder.setTitle(LocaleController.getString(R.string.AuthAnotherClient));
+                            okBuilder.setMessage(LocaleController.getString(R.string.AuthAnotherClientOk));
+                            okBuilder.setPositiveButton(LocaleController.getString(R.string.OK), null);
+                            showAlertDialog(okBuilder);
+                        } else {
+                            String errText;
+                            if (error != null && "AUTH_TOKEN_EXCEPTION".equals(error.text)) {
+                                errText = LocaleController.getString(R.string.AccountAlreadyLoggedIn);
+                            } else {
+                                errText = LocaleController.getString(R.string.ErrorOccurred)
+                                        + (error != null && !TextUtils.isEmpty(error.text) ? ("\n" + error.text) : "");
+                            }
+                            AlertDialog.Builder errBuilder = new AlertDialog.Builder(LaunchActivity.this);
+                            errBuilder.setTitle(LocaleController.getString(R.string.AuthAnotherClient));
+                            errBuilder.setMessage(errText);
+                            errBuilder.setPositiveButton(LocaleController.getString(R.string.OK), null);
+                            showAlertDialog(errBuilder);
+                        }
+                    }));
+                } catch (Exception e) {
+                    try {
+                        qrProgress.dismiss();
+                    } catch (Exception ignore) {
+                    }
+                    FileLog.e("Failed to accept QR loginToken", e);
+                    AlertDialog.Builder errBuilder = new AlertDialog.Builder(LaunchActivity.this);
+                    errBuilder.setTitle(LocaleController.getString(R.string.AuthAnotherClient));
+                    errBuilder.setMessage(LocaleController.getString(R.string.ErrorOccurred));
+                    errBuilder.setPositiveButton(LocaleController.getString(R.string.OK), null);
+                    showAlertDialog(errBuilder);
+                }
+            });
             showAlertDialog(builder);
             return;
         }

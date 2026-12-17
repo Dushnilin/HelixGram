@@ -385,7 +385,10 @@
     <string name="HelixArchiveDate90d">За 90 дней</string>
     <string name="HelixArchiveMaxSize">Лимит размера файла</string>
     <string name="HelixArchiveMaxSizeUnlimited">Без лимита</string>
+    <string name="HelixArchiveFileNameHint">Имя файла архива (.zip)</string>
     <string name="HelixArchivePasswordHint">Пароль на ZIP (необязательно, AES-256)</string>
+    <string name="HelixQrConfirmMessage">Подтвердить вход в ваш аккаунт на новом устройстве?\n\nЕсли вы не сканировали этот QR-код лично, нажмите «Отмена».</string>
+    <string name="HelixQrConfirmAction">Подключить</string>
     <string name="HelixArchiveStart">Создать ZIP-архив</string>
     <string name="HelixArchiveSelectFormat">Выберите хотя бы один формат</string>
     <string name="HelixArchiveChannelName">Архивирование чатов</string>

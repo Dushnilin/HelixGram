@@ -29,8 +29,11 @@ import org.telegram.ui.Cells.HeaderCell;
 import org.telegram.ui.Cells.TextCheckCell;
 import org.telegram.ui.Components.LayoutHelper;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 import app.helixgram.HelixConfig;
 
@@ -170,6 +173,34 @@ public final class ChatArchiveDialog {
                 LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 6, 0, 10)
         );
 
+        // Editable archive file name
+        String defaultBaseName = (!TextUtils.isEmpty(chatTitle) ? chatTitle : ("chat_" + dialogId))
+                .replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]+", "_")
+                .trim();
+        if (defaultBaseName.length() > 48) {
+            defaultBaseName = defaultBaseName.substring(0, 48).trim();
+        }
+        String defaultFileName = (defaultBaseName.isEmpty() ? ("chat_" + dialogId) : defaultBaseName)
+                + "_" + new SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(new Date());
+
+        EditText fileNameInput = new EditText(context);
+        fileNameInput.setHint(LocaleController.getString(R.string.HelixArchiveFileNameHint));
+        fileNameInput.setText(defaultFileName);
+        fileNameInput.setHintTextColor(Theme.getColor(Theme.key_dialogTextGray3, resourcesProvider));
+        fileNameInput.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider));
+        fileNameInput.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        fileNameInput.setSingleLine(true);
+        fileNameInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        fileNameInput.setPadding(dp(14), dp(12), dp(14), dp(12));
+
+        GradientDrawable nameInputBg = new GradientDrawable();
+        nameInputBg.setCornerRadius(dp(10));
+        nameInputBg.setColor(ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider), 12));
+        nameInputBg.setStroke(dp(1), ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_dialogTextGray3, resourcesProvider), 64));
+        fileNameInput.setBackground(nameInputBg);
+
+        container.addView(fileNameInput, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 21, 4, 21, 10));
+
         // Optional ZIP password
         EditText passwordInput = new EditText(context);
         passwordInput.setHint(LocaleController.getString(R.string.HelixArchivePasswordHint));
@@ -227,6 +258,7 @@ public final class ChatArchiveDialog {
             opts.includeStickers = stickersCell.isChecked();
             opts.includeDeletedAndEdits = includeDeletedCell.isChecked();
             opts.maxFileMb = selectedMaxMb[0];
+            opts.customFileName = fileNameInput.getText() != null ? fileNameInput.getText().toString().trim() : "";
             opts.password = passwordInput.getText() != null ? passwordInput.getText().toString() : "";
 
             if (selectedDays[0] > 0) {

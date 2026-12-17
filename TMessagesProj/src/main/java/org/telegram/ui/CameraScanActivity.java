@@ -57,12 +57,14 @@ import com.google.android.gms.vision.Frame;
 import com.google.android.gms.vision.barcode.Barcode;
 import com.google.android.gms.vision.barcode.BarcodeDetector;
 import com.google.zxing.BinaryBitmap;
+import com.google.zxing.DecodeHintType;
 import com.google.zxing.LuminanceSource;
 import com.google.zxing.PlanarYUVLuminanceSource;
 import com.google.zxing.RGBLuminanceSource;
 import com.google.zxing.Result;
 import com.google.zxing.ResultPoint;
 import com.google.zxing.common.GlobalHistogramBinarizer;
+import com.google.zxing.common.HybridBinarizer;
 import com.google.zxing.qrcode.QRCodeReader;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -96,7 +98,9 @@ import org.telegram.ui.Components.URLSpanNoUnderline;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashSet;
+import java.util.Map;
 
 public class CameraScanActivity extends BaseFragment {
 
@@ -884,6 +888,9 @@ public class CameraScanActivity extends BaseFragment {
     }
 
     private void updateRecognizedBounds(RectF newBounds, PointF[] newPoints) {
+        if (newBounds == null) {
+            return;
+        }
         final long now = SystemClock.elapsedRealtime();
         if (lastBoundsUpdate == 0) {
             // first update = set
@@ -1035,14 +1042,39 @@ public class CameraScanActivity extends BaseFragment {
         @Override
         public void run() {
             if (cameraView != null && !recognized && cameraView.getCameraSession() != null) {
+                Bitmap captured = null;
+                try {
+                    android.view.TextureView tv = cameraView.getTextureView();
+                    if (tv != null && tv.isAvailable()) {
+                        captured = tv.getBitmap();
+                    }
+                } catch (Throwable ignore) {
+                }
+                final Bitmap frameBitmap = captured;
                 handler.post(() -> {
                     try {
-                        cameraView.focusToPoint(cameraView.getWidth() / 2, cameraView.getHeight() / 2, false);
+                        if (cameraView != null) {
+                            cameraView.focusToPoint(cameraView.getWidth() / 2, cameraView.getHeight() / 2, false);
+                        }
                     } catch (Exception ignore) {
 
                     }
                     if (cameraView != null) {
-                        processShot(cameraView.getTextureView().getBitmap());
+                        Bitmap shot = frameBitmap;
+                        if (shot == null) {
+                            try {
+                                android.view.TextureView tv = cameraView.getTextureView();
+                                if (tv != null) {
+                                    shot = tv.getBitmap();
+                                }
+                            } catch (Throwable ignore) {
+                            }
+                        }
+                        if (shot != null) {
+                            processShot(shot);
+                        } else if (!recognized) {
+                            AndroidUtilities.runOnUIThread(requestShot, 500);
+                        }
                     }
                 });
             }
@@ -1067,7 +1099,7 @@ public class CameraScanActivity extends BaseFragment {
     private float averageProcessTime = 0;
     private long processTimesCount = 0;
     public void processShot(Bitmap bitmap) {
-        if (cameraView == null) {
+        if (cameraView == null || bitmap == null) {
             return;
         }
         final long from = SystemClock.elapsedRealtime();
@@ -1089,9 +1121,11 @@ public class CameraScanActivity extends BaseFragment {
                     return;
                 }
             } else {
-                int side = (int) (Math.min(size.getWidth(), size.getHeight()) / 1.5f);
-                int x = (size.getWidth() - side) / 2;
-                int y = (size.getHeight() - side) / 2;
+                int w = size != null ? size.getWidth() : bitmap.getWidth();
+                int h = size != null ? size.getHeight() : bitmap.getHeight();
+                int side = (int) (Math.min(w, h) / 1.5f);
+                int x = (w - side) / 2;
+                int y = (h - side) / 2;
 
                 QrResult res = tryReadQr(null, size, x, y, side, bitmap);
                 if (recognized) {
@@ -1161,9 +1195,20 @@ public class CameraScanActivity extends BaseFragment {
                     }
                 } else if (recognized) {
                     long delay = Math.max(16, 1000 / sps - (long) averageProcessTime);
-                    handler.postDelayed(() -> {
-                        if (cameraView != null) {
-                            processShot(cameraView.getTextureView().getBitmap());
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (cameraView != null && handler != null) {
+                            Bitmap nextBmp = null;
+                            try {
+                                android.view.TextureView tv = cameraView.getTextureView();
+                                if (tv != null && tv.isAvailable()) {
+                                    nextBmp = tv.getBitmap();
+                                }
+                            } catch (Throwable ignore) {
+                            }
+                            final Bitmap finalNext = nextBmp;
+                            if (finalNext != null) {
+                                handler.post(() -> processShot(finalNext));
+                            }
                         }
                     }, delay);
                 }
@@ -1244,50 +1289,66 @@ public class CameraScanActivity extends BaseFragment {
         return out;
     }
 
+    private Result decodeZxingBitmap(Bitmap src, Map<DecodeHintType, Object> hints) {
+        if (src == null || src.isRecycled() || qrReader == null) {
+            return null;
+        }
+        Bitmap work = src;
+        boolean needRecycle = false;
+        int maxDim = Math.max(src.getWidth(), src.getHeight());
+        if (maxDim > 960) {
+            float scale = 960f / maxDim;
+            int sw = Math.max(1, Math.round(src.getWidth() * scale));
+            int sh = Math.max(1, Math.round(src.getHeight() * scale));
+            work = Bitmap.createScaledBitmap(src, sw, sh, true);
+            needRecycle = (work != src);
+        }
+        try {
+            int w = work.getWidth();
+            int h = work.getHeight();
+            int[] intArray = new int[w * h];
+            work.getPixels(intArray, 0, w, 0, 0, w, h);
+            LuminanceSource source = new RGBLuminanceSource(w, h, intArray);
+            try {
+                qrReader.reset();
+                Result r = qrReader.decode(new BinaryBitmap(new HybridBinarizer(source)), hints);
+                if (r != null) {
+                    return r;
+                }
+            } catch (Throwable ignore) {
+            }
+            try {
+                qrReader.reset();
+                return qrReader.decode(new BinaryBitmap(new GlobalHistogramBinarizer(source)), hints);
+            } catch (Throwable ignore) {
+                return null;
+            }
+        } finally {
+            if (needRecycle && work != null && !work.isRecycled()) {
+                work.recycle();
+            }
+        }
+    }
+
     private QrResult tryReadQr(byte[] data, Size size, int x, int y, int side, Bitmap bitmap) {
         try {
-            String text;
+            String text = null;
             RectF bounds = new RectF();
             PointF[] cornerPoints = null;
             int width = 1, height = 1;
             if (visionQrReader != null && visionQrReader.isOperational()) {
-                Frame frame;
-                if (bitmap != null) {
-                    frame = new Frame.Builder().setBitmap(bitmap).build();
-                    width = bitmap.getWidth();
-                    height = bitmap.getHeight();
-                } else {
-                    frame = new Frame.Builder().setImageData(ByteBuffer.wrap(data), size.getWidth(), size.getHeight(), ImageFormat.NV21).build();
-                    width = size.getWidth();
-                    height = size.getWidth();
-                }
-                SparseArray<Barcode> codes = visionQrReader.detect(frame);
-                if (codes != null && codes.size() > 0) {
-                    Barcode code = codes.valueAt(0);
-                    text = code.rawValue;
-                    cornerPoints = toPointF(code.cornerPoints, width, height);
-                    if (code.cornerPoints == null || code.cornerPoints.length == 0) {
-                        bounds = null;
+                try {
+                    Frame frame;
+                    if (bitmap != null) {
+                        frame = new Frame.Builder().setBitmap(bitmap).build();
+                        width = bitmap.getWidth();
+                        height = bitmap.getHeight();
                     } else {
-                        float minX = Float.MAX_VALUE,
-                              maxX = Float.MIN_VALUE,
-                              minY = Float.MAX_VALUE,
-                              maxY = Float.MIN_VALUE;
-                        for (Point point : code.cornerPoints) {
-                            minX = Math.min(minX, point.x);
-                            maxX = Math.max(maxX, point.x);
-                            minY = Math.min(minY, point.y);
-                            maxY = Math.max(maxY, point.y);
-                        }
-                        bounds.set(minX, minY, maxX, maxY);
+                        frame = new Frame.Builder().setImageData(ByteBuffer.wrap(data), size.getWidth(), size.getHeight(), ImageFormat.NV21).build();
+                        width = size.getWidth();
+                        height = size.getHeight();
                     }
-                } else if (bitmap != null) {
-                    Bitmap inverted = invert(bitmap);
-                    bitmap.recycle();
-                    frame = new Frame.Builder().setBitmap(inverted).build();
-                    width = inverted.getWidth();
-                    height = inverted.getHeight();
-                    codes = visionQrReader.detect(frame);
+                    SparseArray<Barcode> codes = visionQrReader.detect(frame);
                     if (codes != null && codes.size() > 0) {
                         Barcode code = codes.valueAt(0);
                         text = code.rawValue;
@@ -1296,9 +1357,9 @@ public class CameraScanActivity extends BaseFragment {
                             bounds = null;
                         } else {
                             float minX = Float.MAX_VALUE,
-                                    maxX = Float.MIN_VALUE,
-                                    minY = Float.MAX_VALUE,
-                                    maxY = Float.MIN_VALUE;
+                                  maxX = Float.MIN_VALUE,
+                                  minY = Float.MAX_VALUE,
+                                  maxY = Float.MIN_VALUE;
                             for (Point point : code.cornerPoints) {
                                 minX = Math.min(minX, point.x);
                                 maxX = Math.max(maxX, point.x);
@@ -1307,90 +1368,126 @@ public class CameraScanActivity extends BaseFragment {
                             }
                             bounds.set(minX, minY, maxX, maxY);
                         }
-                    } else {
-                        Bitmap monochrome = monochrome(inverted, 90);
-                        inverted.recycle();
-                        frame = new Frame.Builder().setBitmap(monochrome).build();
-                        width = inverted.getWidth();
-                        height = inverted.getHeight();
-                        codes = visionQrReader.detect(frame);
-                        if (codes != null && codes.size() > 0) {
-                            Barcode code = codes.valueAt(0);
-                            text = code.rawValue;
-                            cornerPoints = toPointF(code.cornerPoints, width, height);
-                            if (code.cornerPoints == null || code.cornerPoints.length == 0) {
-                                bounds = null;
-                            } else {
-                                float minX = Float.MAX_VALUE,
-                                        maxX = Float.MIN_VALUE,
-                                        minY = Float.MAX_VALUE,
-                                        maxY = Float.MIN_VALUE;
-                                for (Point point : code.cornerPoints) {
-                                    minX = Math.min(minX, point.x);
-                                    maxX = Math.max(maxX, point.x);
-                                    minY = Math.min(minY, point.y);
-                                    maxY = Math.max(maxY, point.y);
+                    } else if (bitmap != null) {
+                        Bitmap inverted = invert(bitmap);
+                        try {
+                            frame = new Frame.Builder().setBitmap(inverted).build();
+                            width = inverted.getWidth();
+                            height = inverted.getHeight();
+                            codes = visionQrReader.detect(frame);
+                            if (codes != null && codes.size() > 0) {
+                                Barcode code = codes.valueAt(0);
+                                text = code.rawValue;
+                                cornerPoints = toPointF(code.cornerPoints, width, height);
+                                if (code.cornerPoints == null || code.cornerPoints.length == 0) {
+                                    bounds = null;
+                                } else {
+                                    float minX = Float.MAX_VALUE,
+                                            maxX = Float.MIN_VALUE,
+                                            minY = Float.MAX_VALUE,
+                                            maxY = Float.MIN_VALUE;
+                                    for (Point point : code.cornerPoints) {
+                                        minX = Math.min(minX, point.x);
+                                        maxX = Math.max(maxX, point.x);
+                                        minY = Math.min(minY, point.y);
+                                        maxY = Math.max(maxY, point.y);
+                                    }
+                                    bounds.set(minX, minY, maxX, maxY);
                                 }
-                                bounds.set(minX, minY, maxX, maxY);
+                            } else {
+                                Bitmap monochrome = monochrome(inverted, 90);
+                                try {
+                                    frame = new Frame.Builder().setBitmap(monochrome).build();
+                                    width = monochrome.getWidth();
+                                    height = monochrome.getHeight();
+                                    codes = visionQrReader.detect(frame);
+                                    if (codes != null && codes.size() > 0) {
+                                        Barcode code = codes.valueAt(0);
+                                        text = code.rawValue;
+                                        cornerPoints = toPointF(code.cornerPoints, width, height);
+                                        if (code.cornerPoints == null || code.cornerPoints.length == 0) {
+                                            bounds = null;
+                                        } else {
+                                            float minX = Float.MAX_VALUE,
+                                                    maxX = Float.MIN_VALUE,
+                                                    minY = Float.MAX_VALUE,
+                                                    maxY = Float.MIN_VALUE;
+                                            for (Point point : code.cornerPoints) {
+                                                minX = Math.min(minX, point.x);
+                                                maxX = Math.max(maxX, point.x);
+                                                minY = Math.min(minY, point.y);
+                                                maxY = Math.max(maxY, point.y);
+                                            }
+                                            bounds.set(minX, minY, maxX, maxY);
+                                        }
+                                    }
+                                } finally {
+                                    monochrome.recycle();
+                                }
                             }
-                        } else {
-                            text = null;
+                        } finally {
+                            inverted.recycle();
                         }
                     }
-                } else {
+                } catch (Throwable ignore) {
                     text = null;
                 }
-            } else if (qrReader != null) {
-                LuminanceSource source;
+            }
+            if (TextUtils.isEmpty(text) && qrReader != null) {
+                Map<DecodeHintType, Object> hints = new EnumMap<>(DecodeHintType.class);
+                hints.put(DecodeHintType.TRY_HARDER, Boolean.TRUE);
+                hints.put(DecodeHintType.ALSO_INVERTED, Boolean.TRUE);
+                Result result = null;
                 if (bitmap != null) {
-                    int[] intArray = new int[bitmap.getWidth() * bitmap.getHeight()];
-                    bitmap.getPixels(intArray, 0, bitmap.getWidth(), 0, 0, bitmap.getWidth(), bitmap.getHeight());
-                    source = new RGBLuminanceSource(bitmap.getWidth(), bitmap.getHeight(), intArray);
                     width = bitmap.getWidth();
                     height = bitmap.getHeight();
-                } else {
-                    source = new PlanarYUVLuminanceSource(data, size.getWidth(), size.getHeight(), x, y, side, side, false);
+                    int cropSide = (int) (Math.min(width, height) * 0.78f);
+                    if (cropSide > 120 && cropSide < Math.min(width, height)) {
+                        int cx = (width - cropSide) / 2;
+                        int cy = (height - cropSide) / 2;
+                        Bitmap cropped = Bitmap.createBitmap(bitmap, cx, cy, cropSide, cropSide);
+                        try {
+                            result = decodeZxingBitmap(cropped, hints);
+                        } finally {
+                            if (cropped != bitmap && !cropped.isRecycled()) {
+                                cropped.recycle();
+                            }
+                        }
+                    }
+                    if (result == null) {
+                        result = decodeZxingBitmap(bitmap, hints);
+                    }
+                } else if (data != null && size != null) {
+                    LuminanceSource source = new PlanarYUVLuminanceSource(data, size.getWidth(), size.getHeight(), x, y, side, side, false);
                     width = size.getWidth();
                     height = size.getHeight();
-                }
-
-                Result result = qrReader.decode(new BinaryBitmap(new GlobalHistogramBinarizer(source)));
-                if (result == null) {
-                    onNoQrFound();
-                    return null;
-                }
-                text = result.getText();
-                if (result.getResultPoints() == null || result.getResultPoints().length == 0) {
-                    bounds = null;
-                } else {
-                    float minX = Float.MAX_VALUE,
-                          maxX = Float.MIN_VALUE,
-                          minY = Float.MAX_VALUE,
-                          maxY = Float.MIN_VALUE;
-                    for (ResultPoint point : result.getResultPoints()) {
-                        minX = Math.min(minX, point.getX());
-                        maxX = Math.max(maxX, point.getX());
-                        minY = Math.min(minY, point.getY());
-                        maxY = Math.max(maxY, point.getY());
+                    try {
+                        qrReader.reset();
+                        result = qrReader.decode(new BinaryBitmap(new HybridBinarizer(source)), hints);
+                    } catch (Throwable ignore) {
                     }
-                    bounds.set(minX, minY, maxX, maxY);
-                    if (result.getResultPoints().length == 4) {
-                        cornerPoints = new PointF[4];
-                        for (int i = 0; i < 4; ++i) {
-                            cornerPoints[i] = new PointF(
-                                result.getResultPoints()[i].getX() / width,
-                                result.getResultPoints()[i].getY() / height
-                            );
+                    if (result == null) {
+                        try {
+                            qrReader.reset();
+                            result = qrReader.decode(new BinaryBitmap(new GlobalHistogramBinarizer(source)), hints);
+                        } catch (Throwable ignore) {
                         }
                     }
                 }
-            } else {
-                text = null;
+                if (result != null) {
+                    text = result.getText();
+                    if (bounds == null) {
+                        bounds = new RectF();
+                    }
+                    bounds.set(width * 0.2f, height * 0.25f, width * 0.8f, height * 0.75f);
+                    cornerPoints = null;
+                }
             }
             if (TextUtils.isEmpty(text)) {
                 onNoQrFound();
                 return null;
             }
+            text = text.trim();
             if (needGalleryButton) {
                 Uri uri = Uri.parse(text);
                 String path = uri.getPath().replace("/", "");
