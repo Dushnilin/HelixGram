@@ -19,6 +19,7 @@ import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BuildConfig;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.Utilities;
@@ -37,6 +38,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.ref.WeakReference;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
@@ -78,8 +80,24 @@ public final class GitHubUpdateManager {
 
     private static final GitHubUpdateManager INSTANCE = new GitHubUpdateManager();
 
+    public enum DownloadState {
+        IDLE,
+        DOWNLOADING,
+        VERIFYING,
+        READY
+    }
+
     private final AtomicBoolean checking = new AtomicBoolean(false);
     private volatile ReleaseInfo latestRelease;
+    private volatile DownloadState downloadState = DownloadState.IDLE;
+    private volatile float downloadProgress = 0f;
+    private volatile int downloadPercent = 0;
+    private volatile long downloadedBytes = 0L;
+    private volatile long totalBytes = 0L;
+    private volatile File readyApkFile;
+    private volatile String readyReleaseTag;
+    private volatile String lastDownloadError;
+    private volatile AtomicBoolean activeDownloadCancel;
 
     private GitHubUpdateManager() {
     }
@@ -90,6 +108,173 @@ public final class GitHubUpdateManager {
 
     public ReleaseInfo getLatestRelease() {
         return latestRelease;
+    }
+
+    public boolean isUpdateAvailable() {
+        ReleaseInfo r = latestRelease;
+        return r != null && isNewerRelease(r, false);
+    }
+
+    public DownloadState getDownloadState() {
+        return downloadState;
+    }
+
+    public boolean isDownloading() {
+        DownloadState s = downloadState;
+        return s == DownloadState.DOWNLOADING || s == DownloadState.VERIFYING;
+    }
+
+    public boolean isVerifying() {
+        return downloadState == DownloadState.VERIFYING;
+    }
+
+    public boolean isReadyToInstall() {
+        File f = readyApkFile;
+        ReleaseInfo r = latestRelease;
+        return downloadState == DownloadState.READY
+                && f != null
+                && f.exists()
+                && r != null
+                && TextUtils.equals(readyReleaseTag, r.tagName);
+    }
+
+    public float getDownloadProgress() {
+        return downloadProgress;
+    }
+
+    public int getDownloadPercent() {
+        return downloadPercent;
+    }
+
+    public long getDownloadedBytes() {
+        return downloadedBytes;
+    }
+
+    public long getTotalBytes() {
+        return totalBytes;
+    }
+
+    public File getReadyApkFile() {
+        return isReadyToInstall() ? readyApkFile : null;
+    }
+
+    public String getLastDownloadError() {
+        return lastDownloadError;
+    }
+
+    private void notifyUpdateAvailable() {
+        AndroidUtilities.runOnUIThread(() ->
+                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.appUpdateAvailable));
+    }
+
+    private void notifyUpdateLoading() {
+        AndroidUtilities.runOnUIThread(() ->
+                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.appUpdateLoading));
+    }
+
+    public void startBackgroundDownload(Activity activity, ReleaseInfo info, boolean autoInstallOnComplete) {
+        if (info == null) {
+            return;
+        }
+        if (isDownloading()) {
+            return;
+        }
+        if (isReadyToInstall() && TextUtils.equals(readyReleaseTag, info.tagName)) {
+            if (autoInstallOnComplete && activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
+                installApk(activity, readyApkFile);
+            }
+            notifyUpdateAvailable();
+            return;
+        }
+
+        latestRelease = info;
+        downloadState = DownloadState.DOWNLOADING;
+        downloadProgress = 0f;
+        downloadPercent = 0;
+        downloadedBytes = 0L;
+        totalBytes = info.apkSize;
+        lastDownloadError = null;
+        notifyUpdateAvailable();
+        notifyUpdateLoading();
+
+        final WeakReference<Activity> activityRef = new WeakReference<>(activity);
+        activeDownloadCancel = downloadAndVerifyApk(info, new DownloadCallback() {
+            @Override
+            public void onProgress(long downloaded, long total, int percent) {
+                downloadedBytes = downloaded;
+                totalBytes = total > 0L ? total : info.apkSize;
+                downloadPercent = Math.max(0, percent);
+                downloadProgress = totalBytes > 0L ? Math.min(1f, downloaded / (float) totalBytes) : 0f;
+                notifyUpdateLoading();
+            }
+
+            @Override
+            public void onVerifying() {
+                downloadState = DownloadState.VERIFYING;
+                downloadProgress = 1f;
+                downloadPercent = 100;
+                notifyUpdateLoading();
+            }
+
+            @Override
+            public void onComplete(File apkFile) {
+                activeDownloadCancel = null;
+                readyApkFile = apkFile;
+                readyReleaseTag = info.tagName;
+                downloadState = DownloadState.READY;
+                downloadProgress = 1f;
+                downloadPercent = 100;
+                lastDownloadError = null;
+                notifyUpdateAvailable();
+                if (autoInstallOnComplete) {
+                    Activity a = activityRef.get();
+                    if (a != null && !a.isFinishing() && !a.isDestroyed()) {
+                        installApk(a, apkFile);
+                    }
+                }
+            }
+
+            @Override
+            public void onCancelled() {
+                activeDownloadCancel = null;
+                downloadState = DownloadState.IDLE;
+                downloadProgress = 0f;
+                downloadPercent = 0;
+                notifyUpdateAvailable();
+            }
+
+            @Override
+            public void onError(String message) {
+                activeDownloadCancel = null;
+                downloadState = DownloadState.IDLE;
+                downloadProgress = 0f;
+                downloadPercent = 0;
+                lastDownloadError = message;
+                notifyUpdateAvailable();
+                Activity a = activityRef.get();
+                if (autoInstallOnComplete && a != null && !a.isFinishing() && !a.isDestroyed()) {
+                    Toast.makeText(
+                            a,
+                            LocaleController.formatString(R.string.HelixUpdateDownloadError, message),
+                            Toast.LENGTH_LONG
+                    ).show();
+                }
+            }
+        });
+    }
+
+    public void cancelBackgroundDownload() {
+        AtomicBoolean token = activeDownloadCancel;
+        if (token != null) {
+            token.set(true);
+            activeDownloadCancel = null;
+        }
+        if (downloadState == DownloadState.DOWNLOADING || downloadState == DownloadState.VERIFYING) {
+            downloadState = DownloadState.IDLE;
+            downloadProgress = 0f;
+            downloadPercent = 0;
+            notifyUpdateAvailable();
+        }
     }
 
     public static final class ReleaseInfo {
@@ -162,6 +347,15 @@ public final class GitHubUpdateManager {
     }
 
     public void clearCachedUpdates() {
+        cancelBackgroundDownload();
+        latestRelease = null;
+        readyApkFile = null;
+        readyReleaseTag = null;
+        downloadState = DownloadState.IDLE;
+        downloadProgress = 0f;
+        downloadPercent = 0;
+        lastDownloadError = null;
+        notifyUpdateAvailable();
         Utilities.globalQueue.postRunnable(() -> {
             File dir = getUpdatesDir();
             if (dir.exists() && dir.isDirectory()) {
@@ -202,9 +396,11 @@ public final class GitHubUpdateManager {
             return;
         }
         SharedPreferences prefs = getPrefs();
+        boolean includePrereleases = channel == UpdateHelper.UPDATE_CHANNEL_BETA;
         if (!force) {
             long lastCheck = prefs.getLong(KEY_LAST_CHECK, 0L);
             if (Math.abs(System.currentTimeMillis() - lastCheck) < AUTO_CHECK_INTERVAL_MS) {
+                restoreCachedReleaseIfNeeded(includePrereleases);
                 return;
             }
         }
@@ -214,8 +410,6 @@ public final class GitHubUpdateManager {
             }
             return;
         }
-
-        boolean includePrereleases = channel == UpdateHelper.UPDATE_CHANNEL_BETA;
         if (progress != null) {
             AndroidUtilities.runOnUIThread(progress::init);
         }
@@ -247,15 +441,27 @@ public final class GitHubUpdateManager {
 
                 if (release != null && isNewerRelease(release, updateAlways)) {
                     latestRelease = release;
-                    if (!force && isRecentlyDismissed(release.tagName)) {
-                        return;
+                    if (readyApkFile != null && !TextUtils.equals(readyReleaseTag, release.tagName)) {
+                        readyApkFile = null;
+                        readyReleaseTag = null;
+                        if (downloadState == DownloadState.READY) {
+                            downloadState = DownloadState.IDLE;
+                        }
                     }
-                    try {
-                        new GitHubUpdateDialog(activity, release).show();
-                    } catch (Exception e) {
-                        FileLog.e("HelixGram GitHubUpdateDialog show failed", e);
+                    notifyUpdateAvailable();
+                    if (force) {
+                        try {
+                            new GitHubUpdateDialog(activity, release).show();
+                        } catch (Exception e) {
+                            FileLog.e("HelixGram GitHubUpdateDialog show failed", e);
+                        }
                     }
                     return;
+                }
+
+                if (latestRelease != null && !isNewerRelease(latestRelease, false)) {
+                    latestRelease = null;
+                    notifyUpdateAvailable();
                 }
 
                 if (force) {
@@ -294,6 +500,50 @@ public final class GitHubUpdateManager {
         long dismissedTime = prefs.getLong(KEY_DISMISSED_TIME, 0L);
         return tagName.equals(dismissedTag)
                 && Math.abs(System.currentTimeMillis() - dismissedTime) < REMIND_LATER_INTERVAL_MS;
+    }
+
+    private void restoreCachedReleaseIfNeeded(boolean includePrereleases) {
+        if (latestRelease != null) {
+            if (isNewerRelease(latestRelease, false)) {
+                notifyUpdateAvailable();
+            }
+            return;
+        }
+        Utilities.globalQueue.postRunnable(() -> {
+            try {
+                SharedPreferences prefs = getPrefs();
+                String cacheKey = includePrereleases ? "beta" : "release";
+                ReleaseInfo parsed = null;
+                String body = prefs.getString(KEY_CACHE_PREFIX + cacheKey, null);
+                if (!includePrereleases && !TextUtils.isEmpty(body)) {
+                    parsed = parseReleaseInfo(new JSONObject(body));
+                }
+                if (parsed == null) {
+                    String listBody = prefs.getString(KEY_CACHE_PREFIX + cacheKey + "_list", null);
+                    if (!TextUtils.isEmpty(listBody)) {
+                        JSONArray arr = new JSONArray(listBody);
+                        for (int i = 0; i < arr.length(); i++) {
+                            JSONObject cand = arr.optJSONObject(i);
+                            if (cand == null || cand.optBoolean("draft", false)) {
+                                continue;
+                            }
+                            if (!includePrereleases && cand.optBoolean("prerelease", false)) {
+                                continue;
+                            }
+                            parsed = parseReleaseInfo(cand);
+                            if (parsed != null) {
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (parsed != null && isNewerRelease(parsed, false)) {
+                    latestRelease = parsed;
+                    notifyUpdateAvailable();
+                }
+            } catch (Exception ignored) {
+            }
+        });
     }
 
     private ReleaseInfo fetchLatestRelease(boolean includePrereleases) throws Exception {

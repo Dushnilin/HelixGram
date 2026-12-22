@@ -15,6 +15,7 @@ import android.widget.TextView;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.ui.ActionBar.BottomSheet;
@@ -22,9 +23,8 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.LayoutHelper;
 
 import java.io.File;
-import java.util.concurrent.atomic.AtomicBoolean;
 
-public class GitHubUpdateDialog extends BottomSheet {
+public class GitHubUpdateDialog extends BottomSheet implements NotificationCenter.NotificationCenterDelegate {
 
     private final Activity activity;
     private final GitHubUpdateManager.ReleaseInfo releaseInfo;
@@ -33,10 +33,6 @@ public class GitHubUpdateDialog extends BottomSheet {
     private final ProgressBar progressBar;
     private final TextView primaryButton;
     private final TextView laterButton;
-
-    private AtomicBoolean activeCancelToken;
-    private File readyApkFile;
-    private boolean isDownloading;
 
     public GitHubUpdateDialog(Activity activity, GitHubUpdateManager.ReleaseInfo info) {
         super(activity, false);
@@ -138,7 +134,7 @@ public class GitHubUpdateDialog extends BottomSheet {
         laterButton.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector), 2));
         laterButton.setText(LocaleController.getString(R.string.AppUpdateRemindMeLater));
         laterButton.setOnClickListener(v -> {
-            if (!isDownloading) {
+            if (!GitHubUpdateManager.getInstance().isDownloading()) {
                 GitHubUpdateManager.getInstance().markDismissed(releaseInfo.tagName);
             }
             dismiss();
@@ -148,7 +144,7 @@ public class GitHubUpdateDialog extends BottomSheet {
         root.addView(secondaryRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         setCustomView(root);
-        refreshIdleState();
+        syncFromManager();
     }
 
     private String buildMetaLine(GitHubUpdateManager.ReleaseInfo info) {
@@ -169,20 +165,80 @@ public class GitHubUpdateDialog extends BottomSheet {
         return sb.toString();
     }
 
-    private void refreshIdleState() {
-        isDownloading = false;
+    @Override
+    public void show() {
+        super.show();
+        NotificationCenter.getGlobalInstance().addObserver(this, NotificationCenter.appUpdateAvailable);
+        NotificationCenter.getGlobalInstance().addObserver(this, NotificationCenter.appUpdateLoading);
+        syncFromManager();
+    }
+
+    @Override
+    public void didReceivedNotification(int id, int account, Object... args) {
+        if (id == NotificationCenter.appUpdateAvailable || id == NotificationCenter.appUpdateLoading) {
+            if (isShowing()) {
+                syncFromManager();
+            }
+        }
+    }
+
+    private void syncFromManager() {
+        GitHubUpdateManager mgr = GitHubUpdateManager.getInstance();
         setCancelable(true);
         setCanceledOnTouchOutside(true);
         laterButton.setEnabled(true);
         laterButton.setAlpha(1f);
 
-        if (readyApkFile != null && readyApkFile.exists()) {
+        if (mgr.isDownloading()) {
+            primaryButton.setText(LocaleController.getString(R.string.Cancel));
+            statusTextView.setTextColor(Theme.getColor(Theme.key_dialogTextGray3));
+            statusTextView.setVisibility(View.VISIBLE);
+            progressBar.setVisibility(View.VISIBLE);
+            if (mgr.isVerifying()) {
+                progressBar.setIndeterminate(true);
+                statusTextView.setText(LocaleController.getString(R.string.HelixUpdateVerifyingSha));
+            } else {
+                long total = mgr.getTotalBytes() > 0L ? mgr.getTotalBytes() : releaseInfo.apkSize;
+                long loaded = mgr.getDownloadedBytes();
+                int pct = mgr.getDownloadPercent();
+                if (total > 0L) {
+                    progressBar.setIndeterminate(false);
+                    progressBar.setProgress(pct);
+                    statusTextView.setText(LocaleController.formatString(
+                            R.string.HelixUpdateDownloadingProgress,
+                            pct,
+                            AndroidUtilities.formatFileSize(loaded),
+                            AndroidUtilities.formatFileSize(total)
+                    ));
+                } else {
+                    progressBar.setIndeterminate(true);
+                    statusTextView.setText(AndroidUtilities.formatFileSize(loaded));
+                }
+            }
+            return;
+        }
+
+        File ready = mgr.getReadyApkFile();
+        if (ready != null && ready.exists()) {
             primaryButton.setText(LocaleController.getString(R.string.HelixUpdateInstallNow));
             statusTextView.setText(LocaleController.getString(R.string.HelixUpdateReadyToInstall));
             statusTextView.setTextColor(Theme.getColor(Theme.key_dialogTextGray3));
             statusTextView.setVisibility(View.VISIBLE);
             progressBar.setVisibility(View.GONE);
-        } else if (GitHubUpdateManager.getInstance().hasCachedApkMatchingSize(releaseInfo)) {
+            return;
+        }
+
+        progressBar.setVisibility(View.GONE);
+        String err = mgr.getLastDownloadError();
+        if (!TextUtils.isEmpty(err)) {
+            statusTextView.setTextColor(Theme.getColor(Theme.key_text_RedRegular));
+            statusTextView.setText(LocaleController.formatString(R.string.HelixUpdateDownloadError, err));
+            statusTextView.setVisibility(View.VISIBLE);
+        } else {
+            statusTextView.setVisibility(View.GONE);
+        }
+
+        if (mgr.hasCachedApkMatchingSize(releaseInfo)) {
             primaryButton.setText(LocaleController.getString(R.string.HelixUpdateInstallNow));
         } else {
             primaryButton.setText(LocaleController.getString(R.string.HelixUpdateDownloadAndInstall));
@@ -190,115 +246,26 @@ public class GitHubUpdateDialog extends BottomSheet {
     }
 
     private void onPrimaryClick() {
-        if (isDownloading) {
-            if (activeCancelToken != null) {
-                activeCancelToken.set(true);
-            }
+        GitHubUpdateManager mgr = GitHubUpdateManager.getInstance();
+        if (mgr.isDownloading()) {
+            mgr.cancelBackgroundDownload();
             return;
         }
-        if (readyApkFile != null && readyApkFile.exists()) {
-            if (GitHubUpdateManager.getInstance().installApk(activity, readyApkFile)) {
+        File ready = mgr.getReadyApkFile();
+        if (ready != null && ready.exists()) {
+            if (mgr.installApk(activity, ready)) {
                 dismiss();
             }
             return;
         }
-        startDownload();
-    }
-
-    private void startDownload() {
-        isDownloading = true;
-        setCancelable(false);
-        setCanceledOnTouchOutside(false);
-        laterButton.setEnabled(false);
-        laterButton.setAlpha(0.5f);
-
-        primaryButton.setText(LocaleController.getString(R.string.Cancel));
-        statusTextView.setTextColor(Theme.getColor(Theme.key_dialogTextGray3));
-        statusTextView.setText(LocaleController.formatString(R.string.HelixUpdateDownloadingProgress, 0, "0 B",
-                releaseInfo.apkSize > 0L ? AndroidUtilities.formatFileSize(releaseInfo.apkSize) : "…"));
-        statusTextView.setVisibility(View.VISIBLE);
-        progressBar.setIndeterminate(releaseInfo.apkSize <= 0L);
-        progressBar.setProgress(0);
-        progressBar.setVisibility(View.VISIBLE);
-
-        activeCancelToken = GitHubUpdateManager.getInstance().downloadAndVerifyApk(
-                releaseInfo,
-                new GitHubUpdateManager.DownloadCallback() {
-                    @Override
-                    public void onProgress(long downloadedBytes, long totalBytes, int percent) {
-                        if (!isShowing()) {
-                            return;
-                        }
-                        if (percent >= 0) {
-                            progressBar.setIndeterminate(false);
-                            progressBar.setProgress(percent);
-                            statusTextView.setText(LocaleController.formatString(
-                                    R.string.HelixUpdateDownloadingProgress,
-                                    percent,
-                                    AndroidUtilities.formatFileSize(downloadedBytes),
-                                    AndroidUtilities.formatFileSize(totalBytes)
-                            ));
-                        } else {
-                            progressBar.setIndeterminate(true);
-                            statusTextView.setText(AndroidUtilities.formatFileSize(downloadedBytes));
-                        }
-                    }
-
-                    @Override
-                    public void onVerifying() {
-                        if (!isShowing()) {
-                            return;
-                        }
-                        progressBar.setIndeterminate(true);
-                        statusTextView.setText(LocaleController.getString(R.string.HelixUpdateVerifyingSha));
-                    }
-
-                    @Override
-                    public void onComplete(File apkFile) {
-                        activeCancelToken = null;
-                        readyApkFile = apkFile;
-                        if (!isShowing()) {
-                            return;
-                        }
-                        refreshIdleState();
-                        if (GitHubUpdateManager.getInstance().installApk(activity, apkFile)) {
-                            dismiss();
-                        }
-                    }
-
-                    @Override
-                    public void onCancelled() {
-                        activeCancelToken = null;
-                        if (!isShowing()) {
-                            return;
-                        }
-                        progressBar.setVisibility(View.GONE);
-                        statusTextView.setVisibility(View.GONE);
-                        refreshIdleState();
-                    }
-
-                    @Override
-                    public void onError(String message) {
-                        activeCancelToken = null;
-                        if (!isShowing()) {
-                            return;
-                        }
-                        progressBar.setVisibility(View.GONE);
-                        statusTextView.setTextColor(Theme.getColor(Theme.key_text_RedRegular));
-                        statusTextView.setText(LocaleController.formatString(R.string.HelixUpdateDownloadError, message));
-                        statusTextView.setVisibility(View.VISIBLE);
-                        refreshIdleState();
-                    }
-                }
-        );
+        mgr.startBackgroundDownload(activity, releaseInfo, true);
+        syncFromManager();
     }
 
     @Override
     public void dismiss() {
-        if (activeCancelToken != null) {
-            activeCancelToken.set(true);
-            activeCancelToken = null;
-        }
+        NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.appUpdateAvailable);
+        NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.appUpdateLoading);
         super.dismiss();
     }
 }

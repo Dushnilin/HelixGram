@@ -25,6 +25,9 @@ import org.telegram.ui.IUpdateLayout;
 
 import java.io.File;
 
+import app.helixgram.updater.GitHubUpdateDialog;
+import app.helixgram.updater.GitHubUpdateManager;
+
 public class UpdateLayout extends IUpdateLayout {
 
     private FrameLayout updateLayout;
@@ -42,7 +45,18 @@ public class UpdateLayout extends IUpdateLayout {
     }
 
     public void updateFileProgress(Object[] args) {
-        if (updateTextView == null || args == null) return;
+        if (updateTextView == null) return;
+        GitHubUpdateManager gh = GitHubUpdateManager.getInstance();
+        if (gh.isUpdateAvailable() && gh.isDownloading()) {
+            updateLayoutIcon.setProgress(gh.getDownloadProgress(), true);
+            if (gh.isVerifying()) {
+                updateTextView.setText(LocaleController.getString(R.string.HelixUpdateVerifyingSha));
+            } else {
+                updateTextView.setText(LocaleController.formatString(R.string.AppUpdateDownloading, gh.getDownloadPercent()));
+            }
+            return;
+        }
+        if (args == null) return;
         if (SharedConfig.isAppUpdateAvailable()) {
             String location = (String) args[0];
             String fileName = FileLoader.getAttachFileName(SharedConfig.pendingAppUpdate.document);
@@ -66,6 +80,17 @@ public class UpdateLayout extends IUpdateLayout {
         updateLayout.setBackground(Theme.getSelectorDrawable(0x40ffffff, false));
         sideMenuContainer.addView(updateLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 44, Gravity.LEFT | Gravity.BOTTOM));
         updateLayout.setOnClickListener(v -> {
+            GitHubUpdateManager gh = GitHubUpdateManager.getInstance();
+            if (gh.isUpdateAvailable()) {
+                if (gh.isReadyToInstall()) {
+                    gh.installApk(activity, gh.getReadyApkFile());
+                } else if (gh.isDownloading()) {
+                    gh.cancelBackgroundDownload();
+                } else {
+                    gh.startBackgroundDownload(activity, gh.getLatestRelease(), true);
+                }
+                return;
+            }
             if (!SharedConfig.isAppUpdateAvailable()) {
                 return;
             }
@@ -78,6 +103,14 @@ public class UpdateLayout extends IUpdateLayout {
             } else {
                 AndroidUtilities.openForView(SharedConfig.pendingAppUpdate.document, true, activity);
             }
+        });
+        updateLayout.setOnLongClickListener(v -> {
+            GitHubUpdateManager gh = GitHubUpdateManager.getInstance();
+            if (gh.isUpdateAvailable() && gh.getLatestRelease() != null && activity != null && !activity.isFinishing()) {
+                new GitHubUpdateDialog(activity, gh.getLatestRelease()).show();
+                return true;
+            }
+            return false;
         });
 
         updateTextView = new AnimatedTextView(activity, true, true, true) {
@@ -125,35 +158,63 @@ public class UpdateLayout extends IUpdateLayout {
         if (sideMenuContainer == null) {
             return;
         }
-        if (SharedConfig.isAppUpdateAvailable()) {
+        GitHubUpdateManager gh = GitHubUpdateManager.getInstance();
+        boolean ghAvailable = gh.isUpdateAvailable();
+        if (ghAvailable || SharedConfig.isAppUpdateAvailable()) {
             createUpdateUI(currentAccount);
 
-            String fileName = FileLoader.getAttachFileName(SharedConfig.pendingAppUpdate.document);
-            File path = FileLoader.getInstance(currentAccount).getPathToAttach(SharedConfig.pendingAppUpdate.document, true);
             boolean showSize;
-            if (path.exists()) {
-                updateLayoutIcon.setIcon(MediaActionDrawable.ICON_UPDATE, true, animated);
-                setUpdateText(LocaleController.getString(R.string.AppUpdateNow), animated);
-                showSize = false;
-            } else {
-                if (FileLoader.getInstance(currentAccount).isLoadingFile(fileName)) {
+            long sizeBytes = 0L;
+            if (ghAvailable) {
+                GitHubUpdateManager.ReleaseInfo info = gh.getLatestRelease();
+                sizeBytes = info != null ? info.apkSize : 0L;
+                if (gh.isReadyToInstall()) {
+                    updateLayoutIcon.setIcon(MediaActionDrawable.ICON_UPDATE, true, animated);
+                    setUpdateText(LocaleController.getString(R.string.AppUpdateNow), animated);
+                    showSize = false;
+                } else if (gh.isDownloading()) {
                     updateLayoutIcon.setIcon(MediaActionDrawable.ICON_CANCEL, true, animated);
-                    updateLayoutIcon.setProgress(0, false);
-                    Float p = ImageLoader.getInstance().getFileProgress(fileName);
-                    setUpdateText(LocaleController.formatString(R.string.AppUpdateDownloading, (int) ((p != null ? p : 0.0f) * 100)), animated);
+                    updateLayoutIcon.setProgress(gh.getDownloadProgress(), animated);
+                    if (gh.isVerifying()) {
+                        setUpdateText(LocaleController.getString(R.string.HelixUpdateVerifyingSha), animated);
+                    } else {
+                        setUpdateText(LocaleController.formatString(R.string.AppUpdateDownloading, gh.getDownloadPercent()), animated);
+                    }
                     showSize = false;
                 } else {
                     updateLayoutIcon.setIcon(MediaActionDrawable.ICON_DOWNLOAD, true, animated);
                     setUpdateText(LocaleController.getString(R.string.AppUpdate).replace("Telegram", LocaleController.getString(R.string.NagramX)), animated);
-                    showSize = true;
+                    showSize = sizeBytes > 0L;
+                }
+            } else {
+                String fileName = FileLoader.getAttachFileName(SharedConfig.pendingAppUpdate.document);
+                File path = FileLoader.getInstance(currentAccount).getPathToAttach(SharedConfig.pendingAppUpdate.document, true);
+                sizeBytes = SharedConfig.pendingAppUpdate.document.size;
+                if (path.exists()) {
+                    updateLayoutIcon.setIcon(MediaActionDrawable.ICON_UPDATE, true, animated);
+                    setUpdateText(LocaleController.getString(R.string.AppUpdateNow), animated);
+                    showSize = false;
+                } else {
+                    if (FileLoader.getInstance(currentAccount).isLoadingFile(fileName)) {
+                        updateLayoutIcon.setIcon(MediaActionDrawable.ICON_CANCEL, true, animated);
+                        updateLayoutIcon.setProgress(0, false);
+                        Float p = ImageLoader.getInstance().getFileProgress(fileName);
+                        setUpdateText(LocaleController.formatString(R.string.AppUpdateDownloading, (int) ((p != null ? p : 0.0f) * 100)), animated);
+                        showSize = false;
+                    } else {
+                        updateLayoutIcon.setIcon(MediaActionDrawable.ICON_DOWNLOAD, true, animated);
+                        setUpdateText(LocaleController.getString(R.string.AppUpdate).replace("Telegram", LocaleController.getString(R.string.NagramX)), animated);
+                        showSize = true;
+                    }
                 }
             }
-            updateSizeTextView.setText(showSize ? AndroidUtilities.formatFileSize(SharedConfig.pendingAppUpdate.document.size) : null, animated);
+            updateSizeTextView.setText(showSize ? AndroidUtilities.formatFileSize(sizeBytes) : null, animated);
             if (updateLayout.getTag() != null) {
                 return;
             }
             updateLayout.setVisibility(View.VISIBLE);
             updateLayout.setTag(1);
+            sideMenuContainer.requestLayout();
             if (animated) {
                 updateLayout.animate().translationY(0).setInterpolator(CubicBezierInterpolator.EASE_OUT).setListener(null).setDuration(180).start();
             } else {
@@ -170,12 +231,14 @@ public class UpdateLayout extends IUpdateLayout {
                     public void onAnimationEnd(Animator animation) {
                         if (updateLayout.getTag() == null) {
                             updateLayout.setVisibility(View.GONE);
+                            sideMenuContainer.requestLayout();
                         }
                     }
                 }).setDuration(180).start();
             } else {
                 updateLayout.setTranslationY(dp(44));
                 updateLayout.setVisibility(View.GONE);
+                sideMenuContainer.requestLayout();
             }
         }
     }
