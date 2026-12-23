@@ -537,7 +537,7 @@ public class ArchiveViewerActivity extends BaseNekoSettingsActivity {
         @Override
         public View createView(Context context) {
             FrameLayout root = new FrameLayout(context);
-            root.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
+            root.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite, getResourceProvider()));
             fragmentView = root;
 
             File indexFile = new File(extractDir, "index.html");
@@ -560,7 +560,7 @@ public class ArchiveViewerActivity extends BaseNekoSettingsActivity {
 
                 textPreview = new TextView(context);
                 textPreview.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-                textPreview.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
+                textPreview.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, getResourceProvider()));
                 textPreview.setTextIsSelectable(true);
                 fullFallbackText = buildFallbackContent();
                 textPreview.setText(fullFallbackText);

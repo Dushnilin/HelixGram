@@ -4081,6 +4081,7 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
                 );
             }
             if (chatActivity != null && currentAttachLayout == photoLayout && photoLayout != null) {
+                final ChatActivity helixChat = chatActivity;
                 HashMap<Object, Object> selected = photoLayout.getSelectedPhotos();
                 if (selected != null && selected.size() == 1) {
                     Object first = selected.values().iterator().next();
@@ -4094,11 +4095,11 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
                                 }
                                 dismiss();
                                 app.helixgram.media.RoundVoiceConverter.sendVideoAsRoundMessage(
-                                        chatActivity,
+                                        helixChat,
                                         currentAccount,
-                                        chatActivity.getDialogId(),
-                                        chatActivity.getTopicId(),
-                                        chatActivity.getHelixReplyingMessageObject(),
+                                        helixChat.getDialogId(),
+                                        helixChat.getTopicId(),
+                                        helixChat.getHelixReplyingMessageObject(),
                                         pe.path
                                 );
                             });
@@ -4107,6 +4108,7 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
                 }
             }
             if (chatActivity != null && currentAttachLayout == audioLayout && audioLayout != null) {
+                final ChatActivity helixChat = chatActivity;
                 ArrayList<MediaController.AudioEntry> selectedAuds = audioLayout.getHelixSelectedAudios();
                 if (selectedAuds != null && !selectedAuds.isEmpty()) {
                     options.add(R.drawable.msg_voice_unmuted, getString(R.string.HelixSendAsVoiceNote), () -> {
@@ -4118,11 +4120,11 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
                         for (MediaController.AudioEntry ae : selectedAuds) {
                             if (ae != null && !TextUtils.isEmpty(ae.path)) {
                                 app.helixgram.media.RoundVoiceConverter.sendAudioAsVoiceNote(
-                                        chatActivity,
+                                        helixChat,
                                         currentAccount,
-                                        chatActivity.getDialogId(),
-                                        chatActivity.getTopicId(),
-                                        chatActivity.getHelixReplyingMessageObject(),
+                                        helixChat.getDialogId(),
+                                        helixChat.getTopicId(),
+                                        helixChat.getHelixReplyingMessageObject(),
                                         ae.path
                                 );
                             }

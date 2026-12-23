@@ -386,7 +386,7 @@ public final class ChannelAdFilter {
         Pattern compiled;
         try {
             compiled = Pattern.compile(regex, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
-        } catch (PatternSyntaxException | IllegalArgumentException e) {
+        } catch (IllegalArgumentException e) {
             FileLog.e("ChannelAdFilter invalid regex: " + regex, e);
             compiled = INVALID_REGEX_SENTINEL;
         }
