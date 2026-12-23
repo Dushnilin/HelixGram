@@ -242,7 +242,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
     private final static float[] speeds = new float[] {
             .5f, 1f, 1.2f, 1.5f, 1.7f, 2f
     };
-    private ActionBarMenuSubItem helixSkipSilenceItem;
+    private org.telegram.ui.ActionBar.ActionBarMenuSubItem helixSkipSilenceItem;
 
     private final Runnable forwardSeek = new Runnable() {
         @Override
@@ -715,7 +715,8 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
             if (id == 99) {
                 boolean enabled = app.helixgram.voice.SkipSilenceController.toggle();
                 if (helixSkipSilenceItem != null) {
-                    helixSkipSilenceItem.setChecked(enabled);
+                    int c = enabled ? getThemedColor(Theme.key_featuredStickers_addButtonPressed) : getThemedColor(Theme.key_actionBarDefaultSubmenuItem);
+                    helixSkipSilenceItem.setColors(c, c);
                 }
                 return;
             }
@@ -742,7 +743,8 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
         speedItems[5] = playbackSpeedButton.addSubItem(5, R.drawable.msg_speed_superfast, LocaleController.getString(R.string.SpeedSuperFast));
         helixSkipSilenceItem = playbackSpeedButton.addSubItem(99, R.drawable.msg_speed_fast, LocaleController.getString(R.string.HelixSkipSilenceShort));
         if (helixSkipSilenceItem != null) {
-            helixSkipSilenceItem.setChecked(app.helixgram.voice.SkipSilenceController.isEnabled());
+            int c = app.helixgram.voice.SkipSilenceController.isEnabled() ? getThemedColor(Theme.key_featuredStickers_addButtonPressed) : getThemedColor(Theme.key_actionBarDefaultSubmenuItem);
+            helixSkipSilenceItem.setColors(c, c);
         }
         if (AndroidUtilities.density >= 3.0f) {
             playbackSpeedButton.setPadding(0, 1, 0, 0);
@@ -771,7 +773,8 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
         playbackSpeedButton.setOnLongClickListener(view -> {
             final float speed = MediaController.getInstance().getPlaybackSpeed(true);
             if (helixSkipSilenceItem != null) {
-                helixSkipSilenceItem.setChecked(app.helixgram.voice.SkipSilenceController.isEnabled());
+                int c = app.helixgram.voice.SkipSilenceController.isEnabled() ? getThemedColor(Theme.key_featuredStickers_addButtonPressed) : getThemedColor(Theme.key_actionBarDefaultSubmenuItem);
+                helixSkipSilenceItem.setColors(c, c);
             }
             speedSlider.setSpeed(speed, false);
             ThemeBind.backgroundColor(speedSlider, Theme.key_actionBarDefaultSubmenuBackground, resourcesProvider);
