@@ -1137,6 +1137,7 @@ public class StickersAlert extends BottomSheet implements NotificationCenter.Not
         optionsButton.addSubItem(menu_archive, R.drawable.msg_archive, getString(R.string.Archive));
         optionsButton.addSubItem(menu_refresh, R.drawable.msg_retry, getString(R.string.Refresh));
         optionsButton.addSubItem(menu_copy_sticker_set, R.drawable.msg_copy, getString(R.string.StickersCopyStickerSet));
+        optionsButton.addSubItem(109, R.drawable.msg_download, getString(R.string.HelixExportStickerPackZip));
 
 
         optionsButton.setOnClickListener(v -> {
@@ -1450,6 +1451,9 @@ public class StickersAlert extends BottomSheet implements NotificationCenter.Not
                 context = getContext();
             }
             MediaDataController.getInstance(currentAccount).toggleStickerSet(context, stickerSet, 1, parentFragment, false, true);
+        } else if (id == 109) {
+            Context ctx = parentActivity != null ? parentActivity : (parentFragment != null ? parentFragment.getParentActivity() : getContext());
+            app.helixgram.inspector.StickerPackExporter.exportStickerSet(ctx, currentAccount, stickerSet, resourcesProvider);
         } else if (id == menu_copy_sticker_set) {
             // Na: copy sticker set
             dismiss();

@@ -3879,7 +3879,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                                 showDialog(builder.create());
                             })
                             .addIf(hasUnread, R.drawable.msg_markread, LocaleController.getString(R.string.MarkAllAsRead), () -> {
-                                markDialogsAsRead(dialogs);
+                                app.helixgram.privacy.AntiMisclickGuard.confirmMarkAllRead(getParentActivity(), getResourceProvider(), () -> markDialogsAsRead(dialogs));
+                            })
+                            .addIf(hasUnread && app.helixgram.HelixConfig.aiFolderDigestEnabled.Bool(), R.drawable.msg_translate, LocaleController.getString(R.string.HelixFolderDigestMenu), () -> {
+                                String folderTitle = dialogFilter != null && !TextUtils.isEmpty(dialogFilter.name)
+                                        ? dialogFilter.name
+                                        : LocaleController.getString(R.string.FilterAllChats);
+                                app.helixgram.ai.FolderDigestHelper.showFolderDigest(DialogsActivity.this, currentAccount, folderTitle, new ArrayList<>(dialogs));
                             })
                             .addIf(unreadOnlyFilter != null, unreadOnly ? R.drawable.msg_discussion : R.drawable.msg_markunread, LocaleController.getString(unreadOnly ? R.string.FilterShowAllChats : R.string.FilterShowUnread), () -> {
                                 getMessagesController().setFilterUnreadOnly(unreadOnlyFilter, !unreadOnly);
@@ -7024,6 +7030,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         if (filterTabsView.showAllChatsTab) filterTabsView.addTab(a, 0, LocaleController.getString(R.string.FilterAllChats), filters.get(a).emoticon, null, false, true, filters.get(a).locked);
                     } else {
                         final MessagesController.DialogFilter filter = filters.get(a);
+                        if (app.helixgram.privacy.DuressPinManager.isFolderHiddenInDuress(filter.id)) {
+                            continue;
+                        }
                         filterTabsView.addTab(a, filter.localId, filter.name, filter.emoticon, filter.entities, filter.title_noanimate, false, filters.get(a).locked);
                     }
                 }
@@ -8678,7 +8687,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         };
         builder.setItems(items, icons, (d, which) -> {
             if (which == 0) {
-                getMessagesStorage().readAllDialogs(1);
+                app.helixgram.privacy.AntiMisclickGuard.confirmMarkAllRead(getParentActivity(), getResourceProvider(), () -> getMessagesStorage().readAllDialogs(1));
             } else if (which == 1 && viewPages != null) {
                 for (int a = 0; a < viewPages.length; a++) {
                     if (viewPages[a].dialogsType != 0 || viewPages[a].getVisibility() != View.VISIBLE) {
@@ -13952,6 +13961,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             });
             io.add(R.drawable.msg_calls, getString(R.string.Calls), () -> {
                 presentFragment(new CallLogActivity());
+            });
+            io.addGap();
+            io.addChecked(app.helixgram.privacy.PrivacyBlurController.isMetroBlurActive(), getString(R.string.HelixPrivacyBlurMetro), () -> {
+                app.helixgram.privacy.PrivacyBlurController.toggleMetroBlur(getParentActivity());
+            });
+            io.add(R.drawable.msg_saved, getString(R.string.HelixBookmarks), () -> {
+                presentFragment(new app.helixgram.qol.HelixBookmarksActivity());
+            });
+            io.add(R.drawable.msg_archive, getString(R.string.HelixArchiveViewer), () -> {
+                presentFragment(new app.helixgram.archive.ArchiveViewerActivity());
             });
             io.addGap();
             io.add(R.drawable.outline_groups_24, getString(R.string.NewGroup), () -> {

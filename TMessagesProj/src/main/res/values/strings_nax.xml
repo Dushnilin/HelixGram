@@ -524,4 +524,166 @@
     <string name="HelixUpdateDownloadError">Download failed: %1$s</string>
     <string name="HelixUpdateInstallPermissionTitle">Allow App Installations</string>
     <string name="HelixUpdateInstallPermissionDesc">Enable installing unknown apps for HelixGram in system settings, then tap Install Now.</string>
+
+    <!-- HelixGram+ Suite v2 (17 Features) -->
+    <!-- #1 Whisper Transcription -->
+    <string name="HelixWhisperTranscribe">Whisper Voice Transcription</string>
+    <string name="HelixWhisperTranscribeDesc">Transcribe voice &amp; video notes via Whisper API without Premium, with local cache</string>
+    <string name="HelixWhisperSettings">Whisper API Settings</string>
+    <string name="HelixWhisperPreset">Provider Preset</string>
+    <string name="HelixWhisperEndpointHint">Endpoint URL (OpenAI/Groq compatible)</string>
+    <string name="HelixWhisperApiKeyHint">API Key (blank = reuse AI key)</string>
+    <string name="HelixWhisperModelHint">Model (e.g. whisper-large-v3-turbo)</string>
+    <string name="HelixWhisperNotConfigured">Configure Whisper API key in HelixGram+ settings</string>
+    <string name="HelixWhisperFailed">Transcription failed: %1$s</string>
+    <string name="HelixWhisperSaved">Whisper settings saved</string>
+
+    <!-- #2 Channel Anti-Ad Filter -->
+    <string name="HelixChannelAdFilter">Channel Ad &amp; Keyword Filter</string>
+    <string name="HelixChannelAdFilterDesc">Hide or collapse sponsored/promo posts matching keywords or regex</string>
+    <string name="HelixChannelAdFilterRules">Manage Filter Rules</string>
+    <string name="HelixChannelAdFilterMode">Filtered Post Action</string>
+    <string name="HelixChannelAdFilterModeHide">Hide completely</string>
+    <string name="HelixChannelAdFilterModeCollapse">Collapse into stub (tap to reveal)</string>
+    <string name="HelixChannelAdFilterStub">Filtered post (%1$s) — tap to show</string>
+    <string name="HelixChannelAdFilterAddRule">Add Filter Rule</string>
+    <string name="HelixChannelAdFilterPatternHint">Keyword, domain, or regex (e.g. erid:)</string>
+    <string name="HelixChannelAdFilterIsRegex">Regular expression (Regex)</string>
+    <string name="HelixChannelAdFilterNoteHint">Label (optional)</string>
+    <string name="HelixChannelAdFilterReset">Reset Defaults</string>
+    <string name="HelixChannelAdFilterEmpty">No filter rules configured.</string>
+
+    <!-- #3 Folder AI Digest -->
+    <string name="HelixFolderDigest">AI Folder Digest</string>
+    <string name="HelixFolderDigestDesc">Summarize unread posts across a folder with message links</string>
+    <string name="HelixFolderDigestMenu">AI Digest of Folder</string>
+    <string name="HelixFolderDigestLoading">Collecting unread posts from %1$s…</string>
+    <string name="HelixFolderDigestEmpty">No unread posts found in this folder.</string>
+    <string name="HelixFolderDigestTitle">AI Digest: %1$s</string>
+
+    <!-- #4 AI Live Translate -->
+    <string name="HelixLiveTranslate">AI Live Chat Translate</string>
+    <string name="HelixLiveTranslateDesc">Enable live chat translation without Premium using AI + local cache</string>
+    <string name="HelixLiveTranslateClearCache">Clear Translation Cache</string>
+    <string name="HelixLiveTranslateCacheCleared">Translation cache cleared</string>
+
+    <!-- #5 Skip Silence & Audio Speed -->
+    <string name="HelixSkipSilence">Skip Silence in Voice &amp; Audio</string>
+    <string name="HelixSkipSilenceDesc">Trim silent pauses in real time via Media3 audio processor</string>
+    <string name="HelixSkipSilenceShort">Skip silence</string>
+
+    <!-- #6 Per-Chat Ghost Mode -->
+    <string name="HelixPerChatGhost">Per-Chat Ghost Mode</string>
+    <string name="HelixPerChatGhostDefault">Default (Global)</string>
+    <string name="HelixPerChatGhostForceOn">Always Ghost (Hide)</string>
+    <string name="HelixPerChatGhostForceOff">Always Normal (Send)</string>
+    <string name="HelixPerChatGhostRead">Read receipts</string>
+    <string name="HelixPerChatGhostTyping">Typing &amp; recording status</string>
+    <string name="HelixPerChatGhostStories">Story views</string>
+    <string name="HelixPerChatGhostSaved">Per-chat Ghost settings updated</string>
+
+    <!-- #7 Duress PIN -->
+    <string name="HelixDuressPin">Duress PIN (Decoy Unlock)</string>
+    <string name="HelixDuressPinDesc">Entering this PIN hides Vault, history, notes, and bookmarks silently</string>
+    <string name="HelixDuressPinHint">Enter decoy PIN (blank to disable)</string>
+    <string name="HelixDuressPinSaved">Duress PIN saved</string>
+    <string name="HelixDuressPinCleared">Duress PIN disabled</string>
+    <string name="HelixDuressClearHistory">Wipe Deleted Feed on Duress PIN</string>
+    <string name="HelixDuressPinConfigured">Configured</string>
+    <string name="HelixDuressPinNotSet">Not set</string>
+
+    <!-- #8 Anti-Misclick Guard -->
+    <string name="HelixSectionGuards">Anti-Misclick Guards</string>
+    <string name="HelixGuardCalls">Confirm Voice &amp; Video Calls</string>
+    <string name="HelixGuardCallsPrompt">Start %1$s call with %2$s?</string>
+    <string name="HelixGuardShortVoice">Guard Short Voice Notes (&lt; 1.2s)</string>
+    <string name="HelixGuardShortVoiceDesc">Switch accidental short recordings to preview instead of immediate send</string>
+    <string name="HelixGuardMarkAllRead">Confirm «Mark All as Read»</string>
+    <string name="HelixGuardMarkAllReadPrompt">Mark all unread chats in this folder as read?</string>
+    <string name="HelixGuardLeaveGroup">Confirm Leaving Private Groups</string>
+    <string name="HelixGuardLeaveGroupPrompt">This is a private group without a public username. Are you sure you want to leave?</string>
+
+    <!-- #9 Quick Privacy Blur -->
+    <string name="HelixPrivacyBlurRecent">Blur App in Recents</string>
+    <string name="HelixPrivacyBlurRecentDesc">Show privacy shield in task switcher while keeping screenshots enabled</string>
+    <string name="HelixPrivacyBlurMetro">Metro Privacy Blur</string>
+    <string name="HelixPrivacyBlurMetroOn">Privacy blur enabled</string>
+    <string name="HelixPrivacyBlurMetroOff">Privacy blur disabled</string>
+
+    <!-- #10 Media Converter (Round Video / Voice Note) -->
+    <string name="HelixSendAsRoundVideo">Send as Video Note (1:1)</string>
+    <string name="HelixSendAsVoiceNote">Send as Voice Message</string>
+    <string name="HelixConvertingMedia">Preparing media…</string>
+    <string name="HelixConvertMediaFailed">Media conversion failed: %1$s</string>
+
+    <!-- #11 Incremental Archive, Schedule & Built-in Viewer -->
+    <string name="HelixArchiveIncremental">Incremental (only new after #%1$d)</string>
+    <string name="HelixArchiveViewer">Archive Viewer (ZIP)</string>
+    <string name="HelixArchiveViewerEmpty">No HelixArchive ZIP files found yet.</string>
+    <string name="HelixArchiveViewerPasswordTitle">Encrypted Archive</string>
+    <string name="HelixArchiveViewerPasswordHint">Enter archive password</string>
+    <string name="HelixArchiveViewerWrongPassword">Incorrect password or corrupted archive</string>
+    <string name="HelixArchiveViewerSearchHint">Search in archive…</string>
+    <string name="HelixArchiveSchedule">Scheduled Auto-Backups</string>
+    <string name="HelixArchiveScheduleEmpty">No scheduled chat backups yet. Open any chat archive dialog to enable auto-backup.</string>
+    <string name="HelixArchiveScheduleAuto">Add to weekly auto-backup</string>
+    <string name="HelixArchiveScheduleDaily">Daily</string>
+    <string name="HelixArchiveScheduleWeekly">Weekly</string>
+    <string name="HelixArchiveScheduleRunNow">Run Now</string>
+
+    <!-- #12 Auto-Save TTL & Stories -->
+    <string name="HelixAutoSaveTtl">Auto-Save One-Time TTL Media</string>
+    <string name="HelixAutoSaveTtlDesc">Silently save self-destructing photos &amp; videos on open</string>
+    <string name="HelixStoryDownloading">Downloading story media…</string>
+    <string name="HelixStorySaved">Story saved to gallery</string>
+    <string name="HelixStorySaveFailed">Failed to save story</string>
+
+    <!-- #13 Inspector & Sticker Pack Export -->
+    <string name="HelixInspectorMenu">HelixGram Inspector</string>
+    <string name="HelixInspectorTitle">Message &amp; Peer Inspector</string>
+    <string name="HelixInspectorCopyJson">Copy JSON</string>
+    <string name="HelixInspectorCopied">Inspector JSON copied</string>
+    <string name="HelixInspectorRegDate">Est. registration</string>
+    <string name="HelixExportStickerPackZip">Export Pack to ZIP</string>
+    <string name="HelixExportStickerProgress">Exporting pack (%1$d / %2$d)…</string>
+    <string name="HelixExportStickerDone">Pack saved to Downloads/HelixGram/Stickers (%1$d files)</string>
+    <string name="HelixExportStickerFailed">Pack export failed: %1$s</string>
+
+    <!-- #14 Word-by-Word Edit Diff -->
+    <string name="HelixEditDiff">Word-by-Word Edit Diff</string>
+    <string name="HelixEditDiffDesc">Highlight added and removed words in edit history</string>
+    <string name="HelixEditDiffTitle">Edit Diff</string>
+
+    <!-- #15 Quick Replies / Snippets -->
+    <string name="HelixQuickReplies">Quick Reply Snippets (/cmd)</string>
+    <string name="HelixQuickRepliesDesc">Insert custom text templates with {date}, {time}, {name} in any chat</string>
+    <string name="HelixQuickRepliesEmpty">No snippets yet. Tap + to create your first quick reply.</string>
+    <string name="HelixQuickReplyAdd">New Snippet</string>
+    <string name="HelixQuickReplyShortcutHint">Shortcut without / (e.g. bank)</string>
+    <string name="HelixQuickReplyTitleHint">Title (optional)</string>
+    <string name="HelixQuickReplyBodyHint">Template text (supports {date}, {time}, {name}, {chat})</string>
+    <string name="HelixQuickReplySaved">Snippet saved</string>
+
+    <!-- #16 Local Bookmarks with Tags -->
+    <string name="HelixBookmarks">Local Bookmarks (Tags)</string>
+    <string name="HelixBookmarksDesc">Tag and search important messages locally without cluttering Saved Messages</string>
+    <string name="HelixBookmarkAddMenu">Bookmark (HelixGram)</string>
+    <string name="HelixBookmarkAdded">Message bookmarked</string>
+    <string name="HelixBookmarkRemoved">Bookmark removed</string>
+    <string name="HelixBookmarkTagsHint">Tags separated by space/comma (e.g. #work #guide)</string>
+    <string name="HelixBookmarkNoteHint">Short note (optional)</string>
+    <string name="HelixBookmarksEmpty">No local bookmarks yet. Tap any message and choose Bookmark (HelixGram).</string>
+    <string name="HelixBookmarksAllTags">All</string>
+
+    <!-- #17 Unified Encrypted Backup (.helixbackup) -->
+    <string name="HelixBackupTitle">Encrypted Backup (.helixbackup)</string>
+    <string name="HelixBackupDesc">Cross-platform AES-256-GCM backup compatible with HelixGram Desktop</string>
+    <string name="HelixBackupExport">Export .helixbackup</string>
+    <string name="HelixBackupImport">Import .helixbackup</string>
+    <string name="HelixBackupIncludeSecrets">Include AI / Whisper API keys</string>
+    <string name="HelixBackupPasswordHint">Encryption password (min 4 chars)</string>
+    <string name="HelixBackupExported">Backup saved: %1$s</string>
+    <string name="HelixBackupImported">Backup restored: %1$s</string>
+    <string name="HelixBackupFailed">Backup error: %1$s</string>
+    <string name="HelixBackupSendSaved">Send to Saved Messages</string>
 </resources>

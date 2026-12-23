@@ -509,6 +509,9 @@ public class ChatActivity extends BaseFragment implements
     private final static int nkbtn_clearDeleted = 2100;
     private final static int nkbtn_viewDeleted = 2101;
     private final static int helixbtn_archive_zip = 2120;
+    private final static int helixbtn_per_chat_ghost = 2123;
+    private final static int helixbtn_inspector = 2124;
+    private final static int helixbtn_bookmark_tags = 2125;
     private final static int helixbtn_ai_summary = 2121;
     private final static int helixbtn_batch_actions = 2122;
 
@@ -1602,6 +1605,10 @@ public class ChatActivity extends BaseFragment implements
 
     public long getTopicId() {
         return isTopic || chatMode == MODE_SAVED || chatMode == MODE_QUICK_REPLIES || chatMode == MODE_SUGGESTIONS ? threadMessageId : 0L;
+    }
+
+    public MessageObject getHelixReplyingMessageObject() {
+        return replyingMessageObject;
     }
 
     public SendMessageChatArguments getMessageChatSendParams() {
@@ -4486,7 +4493,14 @@ public class ChatActivity extends BaseFragment implements
                     }
                 } else if (id == call || id == video_call) {
                     if (currentUser != null && getParentActivity() != null) {
-                        VoIPHelper.startCall(currentUser, id == video_call, userInfo != null && userInfo.video_calls_available, getParentActivity(), getMessagesController().getUserFull(currentUser.id), getAccountInstance());
+                        final boolean isVideo = id == video_call;
+                        app.helixgram.privacy.AntiMisclickGuard.confirmCall(
+                                getParentActivity(),
+                                UserObject.getUserName(currentUser),
+                                isVideo,
+                                themeDelegate,
+                                () -> VoIPHelper.startCall(currentUser, isVideo, userInfo != null && userInfo.video_calls_available, getParentActivity(), getMessagesController().getUserFull(currentUser.id), getAccountInstance())
+                        );
                     }
                 } else if (id == change_colors) {
                     showChatThemeBottomSheet();
@@ -5013,6 +5027,7 @@ public class ChatActivity extends BaseFragment implements
             if (app.helixgram.HelixConfig.aiSummaryEnabled.Bool()) {
                 headerItem.lazilyAddSubItem(helixbtn_ai_summary, R.drawable.magic_stick_solar, getString(R.string.HelixAiSummaryMenu));
             }
+            headerItem.lazilyAddSubItem(helixbtn_per_chat_ghost, R.drawable.ayu_ghost_solar, getString(R.string.HelixPerChatGhost));
             if (!isTopic) {
                 if (NaConfig.INSTANCE.getChatMenuItemDeleteOwnMessages().Bool() && (ChatObject.isMegagroup(currentChat) || currentChat != null && !ChatObject.isChannel(currentChat))) {
                     headerItem.lazilyAddSubItem(nkheaderbtn_zibi, R.drawable.msg_delete, LocaleController.getString(R.string.DeleteAllFromSelf));
@@ -8066,6 +8081,17 @@ public class ChatActivity extends BaseFragment implements
                 }
             } else if (object instanceof String) {
                 if (mentionContainer.getAdapter().isBotCommands()) {
+                    String cmdStr = (String) object;
+                    if (cmdStr.startsWith("/")) {
+                        String key = cmdStr.substring(1).trim().toLowerCase();
+                        for (app.helixgram.qol.QuickReplyStore.Snippet sn : app.helixgram.qol.QuickReplyStore.getAll()) {
+                            if (sn != null && key.equals(sn.shortcut)) {
+                                String expanded = app.helixgram.qol.QuickReplyStore.expandVariables(sn.body, currentAccount, dialog_id);
+                                chatActivityEnterView.replaceWithText(start, len, expanded, false);
+                                return;
+                            }
+                        }
+                    }
                     if (chatMode == MODE_SCHEDULED) {
                         AlertsCreator.createScheduleDatePickerDialog(getParentActivity(), dialog_id, (notify, scheduleDate, scheduleRepeatPeriod) -> {
                             getSendMessagesHelper().sendMessage(SendMessagesHelper.SendMessageParams.of((String) object, dialog_id, replyingMessageObject, getThreadMessage(), null, false, null, null, null, notify, scheduleDate, 0, null, false));
@@ -41114,6 +41140,21 @@ public class ChatActivity extends BaseFragment implements
                 view = cell;
             } else if (viewType == -1000) { // hide message
                 view = new DummyView(mContext);
+            } else if (viewType == -1001) { // HelixGram collapsed ad-filter stub
+                android.widget.FrameLayout box = new android.widget.FrameLayout(mContext);
+                box.setPadding(dp(16), dp(4), dp(16), dp(4));
+                android.widget.TextView stubTv = new android.widget.TextView(mContext);
+                stubTv.setTag("helix_stub_tv");
+                stubTv.setGravity(Gravity.CENTER);
+                stubTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+                stubTv.setPadding(dp(12), dp(6), dp(12), dp(6));
+                stubTv.setTextColor(getThemedColor(Theme.key_chat_serviceText));
+                android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+                bg.setCornerRadius(dp(12));
+                bg.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(getThemedColor(Theme.key_chat_serviceBackground), 170));
+                stubTv.setBackground(bg);
+                box.addView(stubTv, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));
+                view = box;
             } else {
                 view = new View(mContext);
             }
@@ -41724,6 +41765,21 @@ public class ChatActivity extends BaseFragment implements
                 } else if (view instanceof DummyView) { // hide message
                     DummyView dummyView = (DummyView) view;
                     dummyView.setMessageObject(message);
+                } else if (holder.getItemViewType() == -1001 && view instanceof android.widget.FrameLayout) {
+                    android.widget.TextView stubTv = view.findViewWithTag("helix_stub_tv");
+                    if (stubTv != null && message != null) {
+                        String ruleLabel = app.helixgram.privacy.ChannelAdFilter.matchRuleLabel(message);
+                        stubTv.setText(LocaleController.formatString(R.string.HelixChannelAdFilterStub, ruleLabel != null ? ruleLabel : "ad"));
+                        stubTv.setOnClickListener(v -> {
+                            app.helixgram.privacy.ChannelAdFilter.revealMessage(message.getDialogId(), message.getId());
+                            int adapterPos = holder.getAdapterPosition();
+                            if (adapterPos >= 0) {
+                                notifyItemChanged(adapterPos);
+                            } else {
+                                notifyDataSetChanged();
+                            }
+                        });
+                    }
                 }
             }
         }
@@ -41767,6 +41823,12 @@ public class ChatActivity extends BaseFragment implements
                 }
                 if (AyuFilter.isFiltered(msg, getGroup(msg.getGroupId()))) {
                     return -1000;
+                }
+                if (app.helixgram.privacy.ChannelAdFilter.isHiddenCompletely(msg)) {
+                    return -1000;
+                }
+                if (app.helixgram.privacy.ChannelAdFilter.isCollapsedStub(msg)) {
+                    return -1001;
                 }
                 if (msg.contentType == 2) { // ChatUnreadCell
                     int scanIndex = position - messagesStartRow - 1;
@@ -48166,6 +48228,8 @@ public class ChatActivity extends BaseFragment implements
             app.helixgram.archive.ChatArchiveDialog.show(getParentActivity(), currentAccount, dialog_id, activeTopicId, title, null, themeDelegate);
         } else if (id == helixbtn_ai_summary) {
             app.helixgram.ai.ChatSummaryHelper.showSummaryPicker(this, null);
+        } else if (id == helixbtn_per_chat_ghost) {
+            app.helixgram.privacy.PerChatGhostManager.showDialog(getParentActivity(), dialog_id, themeDelegate);
         } else if (id == helixbtn_batch_actions) {
             ArrayList<MessageObject> selected = getSelectedMessages();
             if (!selected.isEmpty()) {
@@ -48319,6 +48383,18 @@ public class ChatActivity extends BaseFragment implements
                 break;
             case nkbtn_detail: {
                 presentFragment(new MessageDetailsActivity(selectedObject, selectedObjectGroup));
+                break;
+            }
+            case helixbtn_inspector: {
+                if (selectedObject != null) {
+                    app.helixgram.inspector.HelixInspectorSheet.showForMessage(getParentActivity(), currentAccount, selectedObject, themeDelegate);
+                }
+                break;
+            }
+            case helixbtn_bookmark_tags: {
+                if (selectedObject != null) {
+                    app.helixgram.qol.HelixBookmarkStore.showAddBookmarkDialog(getParentActivity(), currentAccount, selectedObject, getTopicId(), themeDelegate);
+                }
                 break;
             }
             case nkbtn_view_history: {
@@ -51111,6 +51187,12 @@ public class ChatActivity extends BaseFragment implements
             options.add(nkbtn_detail);
             icons.add(R.drawable.msg_info);
         }
+        items.add(LocaleController.getString(R.string.HelixBookmarkAddMenu));
+        options.add(helixbtn_bookmark_tags);
+        icons.add(R.drawable.msg_saved);
+        items.add(LocaleController.getString(R.string.HelixInspectorMenu));
+        options.add(helixbtn_inspector);
+        icons.add(R.drawable.msg_info);
         this.lastMessageMenuStatus = new MessageMenuStatus(allowCopy, allowCopyPhoto, allowCopyLink, allowCopyLinkPm, allowDelete, allowEdit, allowReply, allowReplyPm, allowForward);
     }
 

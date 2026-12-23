@@ -84,6 +84,10 @@ public class ChatAttachAlertAudioLayout extends ChatAttachAlert.AttachAlertLayou
     private ArrayList<MediaController.AudioEntry> audioEntries = new ArrayList<>();
     private final HashSet<MediaController.AudioEntry> selectedAudios = new HashSet<>();
 
+    public ArrayList<MediaController.AudioEntry> getHelixSelectedAudios() {
+        return new ArrayList<>(selectedAudios);
+    }
+
     private MessagesController.SavedMusicList savedMusicList;
     private ArrayList<MediaController.AudioEntry> profileEntries = new ArrayList<>();
     private ArrayList<MediaController.AudioEntry> foundInChats = new ArrayList<>();

@@ -179,7 +179,9 @@ public class GlobalDeletedHistoryActivity extends BaseNekoSettingsActivity {
         builder.setTitle(buildEntryHeader(entry));
         builder.setMessage(body);
         builder.setPositiveButton(getString(R.string.HelixGlobalDeletedOpenChat), (dialog, which) -> openEntryChat(entry));
-        if (!TextUtils.isEmpty(entry.text)) {
+        if (entry.isEdited && app.helixgram.HelixConfig.enableEditDiff.Bool()) {
+            builder.setNeutralButton(getString(R.string.HelixEditDiffTitle), (dialog, which) -> showEditDiffForEntry(ctx, entry));
+        } else if (!TextUtils.isEmpty(entry.text)) {
             builder.setNeutralButton(getString(R.string.HelixGlobalDeletedCopyText), (dialog, which) -> {
                 AndroidUtilities.addToClipboard(entry.text);
                 BulletinFactory.of(this).createCopyBulletin(getString(R.string.TextCopied)).show();
@@ -189,12 +191,59 @@ public class GlobalDeletedHistoryActivity extends BaseNekoSettingsActivity {
         showDialog(builder.create());
     }
 
+    private void showEditDiffForEntry(Context ctx, FeedEntry entry) {
+        final long clientUserId = UserConfig.getInstance(currentAccount).getClientUserId();
+        Utilities.globalQueue.postRunnable(() -> {
+            String newerText = null;
+            try {
+                AyuDatabase db = AyuData.getDatabase();
+                if (db != null) {
+                    SupportSQLiteDatabase readable = db.getOpenHelper().getReadableDatabase();
+                    String sql = "SELECT text FROM editedmessage WHERE userId = ? AND dialogId = ? AND messageId = ? AND entityCreateDate > ? ORDER BY entityCreateDate ASC LIMIT 1";
+                    try (Cursor c = readable.query(sql, new Object[]{clientUserId, entry.dialogId, entry.messageId, entry.entityCreateDate})) {
+                        if (c.moveToFirst() && !c.isNull(0)) {
+                            newerText = c.getString(0);
+                        }
+                    }
+                }
+            } catch (Throwable t) {
+                FileLog.e(t);
+            }
+            if (newerText == null) {
+                org.telegram.messenger.MessageObject live = getMessagesController().dialogMessagesByIds.get(entry.messageId);
+                if (live != null && live.getDialogId() == entry.dialogId && live.messageOwner != null && live.messageOwner.message != null) {
+                    newerText = live.messageOwner.message;
+                }
+            }
+            final String finalNew = newerText != null ? newerText : "";
+            final String finalOld = entry.text != null ? entry.text : "";
+            AndroidUtilities.runOnUIThread(() -> {
+                if (isFinished) {
+                    return;
+                }
+                app.helixgram.qol.WordDiffFormatter.showDiffDialog(
+                        ctx,
+                        buildEntryHeader(entry),
+                        finalOld,
+                        finalNew.isEmpty() ? finalOld : finalNew,
+                        resourcesProvider
+                );
+            });
+        });
+    }
+
     @Override
     protected BaseListAdapter createAdapter(Context context) {
         return new ListAdapter(context);
     }
 
     private void loadHistoryAsync() {
+        if (DuressPinManager.isDuressActive()) {
+            loading = false;
+            allEntries.clear();
+            applyFilterAndRefresh();
+            return;
+        }
         loading = true;
         final long clientUserId = UserConfig.getInstance(currentAccount).getClientUserId();
         Utilities.globalQueue.postRunnable(() -> {

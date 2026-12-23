@@ -102,6 +102,9 @@ public class TranslateController extends BaseController {
 
     public boolean isFeatureAvailable() {
         boolean isRealPremium = UserConfig.getInstance(currentAccount).isPremium();
+        if (app.helixgram.ai.HelixLiveTranslator.isEnabled()) {
+            return true;
+        }
         return NaConfig.INSTANCE.getTelegramUIAutoTranslate().Bool() && (isRealPremium || NekoConfig.translationProvider.Int() != Translator.providerTelegram);
     }
 
@@ -1188,6 +1191,30 @@ public class TranslateController extends BaseController {
 
         // --- NagramX Start ---
         if (MessageHelper.shouldSkipTranslation(message.messageOwner.message)) {
+            return;
+        }
+
+        if (NekoConfig.translationProvider.Int() == Translator.providerTelegram
+                && app.helixgram.ai.HelixLiveTranslator.isEnabled()
+                && !UserConfig.getInstance(currentAccount).isPremium()) {
+            synchronized (this) {
+                loadingTranslations.add(message.getId());
+            }
+            final String textToTranslate = isTranscription
+                    ? message.messageOwner.voiceTranscription
+                    : message.messageOwner.message;
+            app.helixgram.ai.HelixLiveTranslator.translateAsync(textToTranslate, language, (translated, err) -> {
+                synchronized (TranslateController.this) {
+                    loadingTranslations.remove(message.getId());
+                }
+                if (!TextUtils.isEmpty(translated)) {
+                    TLRPC.TL_textWithEntities res = new TLRPC.TL_textWithEntities();
+                    res.text = translated;
+                    callback.run(isTranscription, message.getId(), res, language);
+                } else {
+                    callback.run(isTranscription, message.getId(), null, language);
+                }
+            });
             return;
         }
 

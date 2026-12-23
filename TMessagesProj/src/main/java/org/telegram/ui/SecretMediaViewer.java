@@ -1583,6 +1583,7 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
             }
         }
         setCurrentCaption(messageObject, "", false, false);
+        app.helixgram.freedom.StorySaverHelper.maybeAutoSaveTtl(parentActivity, currentAccount, messageObject);
         setCurrentCaption(messageObject, messageObject.caption, false, true);
         toggleActionBar(true, false);
         showPlayButton(false, false);

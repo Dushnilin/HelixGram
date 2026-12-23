@@ -1112,7 +1112,9 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
                 onPasscodeError();
                 return;
             }
-            if (!PasscodeHelper.checkPasscode((Activity) getContext(), password) && !SharedConfig.checkPasscode(password)) {
+            if (app.helixgram.privacy.DuressPinManager.matchesDuressPin(password)) {
+                app.helixgram.privacy.DuressPinManager.activateDuressMode();
+            } else if (!PasscodeHelper.checkPasscode((Activity) getContext(), password) && !SharedConfig.checkPasscode(password)) {
                 SharedConfig.increaseBadPasscodeTries();
                 if (SharedConfig.passcodeRetryInMs > 0) {
                     checkRetryTextView();
@@ -1124,7 +1126,11 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
                     rotateBackgroundBack((MotionBackgroundDrawable) backgroundDrawable);
                 }
                 return;
+            } else {
+                app.helixgram.privacy.DuressPinManager.deactivateDuressMode();
             }
+        } else {
+            app.helixgram.privacy.DuressPinManager.deactivateDuressMode();
         }
         dismissing = true;
         onPause();

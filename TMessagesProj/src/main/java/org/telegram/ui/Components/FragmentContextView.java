@@ -246,6 +246,7 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
     private final static float[] speeds = new float[] {
         .5f, 1f, 1.2f, 1.5f, 1.7f, 2f
     };
+    private ActionBarMenuSubItem helixSkipSilenceItem;
 
     @Override
     public void onAudioSettingsChanged() {
@@ -871,6 +872,13 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
         playbackSpeedButton.setShowSubmenuByMove(false);
         playbackSpeedButton.setContentDescription(getString(R.string.AccDescrPlayerSpeed));
         playbackSpeedButton.setDelegate(id -> {
+            if (id == 99) {
+                boolean enabled = app.helixgram.voice.SkipSilenceController.toggle();
+                if (helixSkipSilenceItem != null) {
+                    helixSkipSilenceItem.setChecked(enabled);
+                }
+                return;
+            }
             if (id < 0 || id >= speeds.length) {
                 return;
             }
@@ -881,7 +889,7 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
             }
         });
         playbackSpeedButton.setIcon(speedIcon = new SpeedIconDrawable(true));
-        final float[] toggleSpeeds = new float[] { 1.0F, 1.5F, 2F };
+        final float[] toggleSpeeds = new float[] { 1.0F, 1.5F, 2F, 2.5F, 3F };
         speedSlider = new ActionBarMenuSlider.SpeedSlider(getContext(), resourcesProvider);
         speedSlider.setRoundRadiusDp(6);
         speedSlider.setDrawShadow(true);
@@ -895,6 +903,10 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
         speedItems[3] = playbackSpeedButton.lazilyAddSubItem(3, R.drawable.msg_speed_fast, getString(R.string.SpeedFast));
         speedItems[4] = playbackSpeedButton.lazilyAddSubItem(4, R.drawable.msg_speed_veryfast, getString(R.string.SpeedVeryFast));
         speedItems[5] = playbackSpeedButton.lazilyAddSubItem(5, R.drawable.msg_speed_superfast, getString(R.string.SpeedSuperFast));
+        helixSkipSilenceItem = playbackSpeedButton.lazilyAddSubItem(99, R.drawable.msg_speed_fast, getString(R.string.HelixSkipSilenceShort));
+        if (helixSkipSilenceItem != null) {
+            helixSkipSilenceItem.setChecked(app.helixgram.voice.SkipSilenceController.isEnabled());
+        }
         if (AndroidUtilities.density >= 3.0f) {
             playbackSpeedButton.setPadding(0, 1, 0, 0);
         }
@@ -922,6 +934,9 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
         });
         playbackSpeedButton.setOnLongClickListener(view -> {
             final float speed = MediaController.getInstance().getPlaybackSpeed(isMusic);
+            if (helixSkipSilenceItem != null) {
+                helixSkipSilenceItem.setChecked(app.helixgram.voice.SkipSilenceController.isEnabled());
+            }
             speedSlider.setSpeed(speed, false);
             ThemeBind.backgroundColor(speedSlider, Theme.key_actionBarDefaultSubmenuBackground, resourcesProvider);
             speedSlider.invalidateBlur(fragment instanceof ChatActivity);

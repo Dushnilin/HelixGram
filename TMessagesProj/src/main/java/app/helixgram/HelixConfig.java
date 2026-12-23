@@ -32,26 +32,53 @@ public final class HelixConfig {
     public static final ConfigItem allowScreenshotsEverywhere = addBool("helix_allowScreenshotsEverywhere", true);
     public static final ConfigItem blockScreenshotNotifications = addBool("helix_blockScreenshotNotifications", true);
     public static final ConfigItem allowSaveTtlMedia = addBool("helix_allowSaveTtlMedia", true);
+    public static final ConfigItem autoSaveTtlMedia = addBool("helix_autoSaveTtlMedia", false);
 
     // Block 2: Chat Archiver (ZIP)
     public static final ConfigItem archiveIncludeDeleted = addBool("helix_archiveIncludeDeleted", true);
     public static final ConfigItem archiveMaxFileMb = addInt("helix_archiveMaxFileMb", 50);
+    public static final ConfigItem archiveIncrementalState = addString("helix_archiveIncrementalState", "");
+    public static final ConfigItem archiveScheduleJson = addString("helix_archiveSchedule", "");
 
-    // Block 3: AI Tools
+    // Block 3: AI & Voice Tools
     public static final ConfigItem aiSummaryEnabled = addBool("helix_aiSummaryEnabled", true);
     public static final ConfigItem aiComposeEnabled = addBool("helix_aiComposeEnabled", true);
     public static final ConfigItem aiVoiceSummaryEnabled = addBool("helix_aiVoiceSummaryEnabled", true);
+    public static final ConfigItem whisperTranscribeEnabled = addBool("helix_whisperTranscribeEnabled", true);
+    public static final ConfigItem whisperBaseUrl = addString("helix_whisperBaseUrl", "https://api.groq.com/openai/v1/audio/transcriptions");
+    public static final ConfigItem whisperApiKey = addString("helix_whisperApiKey", "");
+    public static final ConfigItem whisperModel = addString("helix_whisperModel", "whisper-large-v3-turbo");
+    public static final ConfigItem aiFolderDigestEnabled = addBool("helix_aiFolderDigestEnabled", true);
+    public static final ConfigItem aiLiveTranslateEnabled = addBool("helix_aiLiveTranslateEnabled", true);
+    public static final ConfigItem aiLiveTranslateTargetLang = addString("helix_aiLiveTranslateTargetLang", "");
+    public static final ConfigItem skipSilenceEnabled = addBool("helix_skipSilenceEnabled", false);
 
-    // Block 4: Privacy & Control
+    // Block 4: Privacy, Filters & Guards
     public static final ConfigItem blockAllAds = addBool("helix_blockAllAds", true);
+    public static final ConfigItem channelAdFilterEnabled = addBool("helix_channelAdFilterEnabled", true);
+    public static final ConfigItem channelAdFilterMode = addInt("helix_channelAdFilterMode", 1);
+    public static final ConfigItem channelAdFilterRulesJson = addString("helix_channelAdFilterRules", "");
+    public static final ConfigItem perChatGhostRulesJson = addString("helix_perChatGhostRules", "");
+    public static final ConfigItem duressPinHash = addString("helix_duressPinHash", "");
+    public static final ConfigItem duressPinSalt = addString("helix_duressPinSalt", "");
+    public static final ConfigItem duressClearHistory = addBool("helix_duressClearHistory", false);
+    public static final ConfigItem duressHiddenFolders = addString("helix_duressHiddenFolders", "");
+    public static final ConfigItem guardConfirmCalls = addBool("helix_guardConfirmCalls", true);
+    public static final ConfigItem guardShortVoiceMs = addInt("helix_guardShortVoiceMs", 1200);
+    public static final ConfigItem guardConfirmMarkAllRead = addBool("helix_guardConfirmMarkAllRead", true);
+    public static final ConfigItem guardConfirmLeaveGroup = addBool("helix_guardConfirmLeaveGroup", true);
+    public static final ConfigItem privacyBlurRecentApps = addBool("helix_privacyBlurRecentApps", true);
+    public static final ConfigItem privacyBlurMetroDefault = addBool("helix_privacyBlurMetroDefault", false);
     public static final ConfigItem stripExifOnSend = addBool("helix_stripExifOnSend", true);
     public static final ConfigItem cleanUrlTrackers = addBool("helix_cleanUrlTrackers", true);
     public static final ConfigItem hiddenVaultPin = addString("helix_vault_pin", "");
     public static final ConfigItem hiddenVaultDialogs = addString("helix_vault_dialogs", "");
 
-    // Block 5: Power User QoL
+    // Block 5: Power User QoL, Diff, Snippets & Bookmarks
     public static final ConfigItem enableContactNotes = addBool("helix_enableContactNotes", true);
     public static final ConfigItem enableProfileHistory = addBool("helix_enableProfileHistory", true);
+    public static final ConfigItem enableEditDiff = addBool("helix_enableEditDiff", true);
+    public static final ConfigItem quickRepliesJson = addString("helix_quickReplies", "");
 
     private HelixConfig() {
     }
@@ -128,8 +155,39 @@ public final class HelixConfig {
         return map;
     }
 
+    public static List<ConfigItem> getAllItems() {
+        ensureLoaded();
+        return new ArrayList<>(ITEMS);
+    }
+
+    public static Map<Long, String> getAllNotes() {
+        Map<Long, String> result = new HashMap<>();
+        SharedPreferences prefs = getPreferences();
+        if (prefs == null) {
+            return result;
+        }
+        Map<String, ?> all = prefs.getAll();
+        for (Map.Entry<String, ?> entry : all.entrySet()) {
+            String key = entry.getKey();
+            if (key != null && key.startsWith(NOTE_KEY_PREFIX) && entry.getValue() instanceof String) {
+                String value = ((String) entry.getValue()).trim();
+                if (!value.isEmpty()) {
+                    try {
+                        long dialogId = Long.parseLong(key.substring(NOTE_KEY_PREFIX.length()));
+                        result.put(dialogId, value);
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+            }
+        }
+        return result;
+    }
+
     // Contact & Chat Local Notes (stored in nkmrcfg so CloudSettingsHelper syncs them automatically)
     public static String getNote(long dialogId) {
+        if (app.helixgram.privacy.DuressPinManager.isDuressActive()) {
+            return "";
+        }
         SharedPreferences prefs = getPreferences();
         if (prefs == null) {
             return "";

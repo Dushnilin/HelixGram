@@ -135,7 +135,20 @@ public final class ChatArchiveDialog {
         // Date range selector (only active when exporting chat history)
         final int[] selectedDays = {DATE_ALL};
         boolean hasSelection = selectedMessages != null && !selectedMessages.isEmpty();
+        final int lastExportedMsgId = !hasSelection ? ArchiveIncrementalStore.getLastMessageId(dialogId, topicId) : 0;
+        final CheckBoxCell incrementalCell = (!hasSelection && lastExportedMsgId > 0)
+                ? createCheckRow(context, LocaleController.formatString(R.string.HelixArchiveIncremental, lastExportedMsgId), true, true, resourcesProvider)
+                : null;
+        final CheckBoxCell scheduleCell = !hasSelection
+                ? createCheckRow(context, LocaleController.getString(R.string.HelixArchiveScheduleAuto), false, false, resourcesProvider)
+                : null;
         if (!hasSelection) {
+            if (incrementalCell != null) {
+                container.addView(incrementalCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
+            }
+            if (scheduleCell != null) {
+                container.addView(scheduleCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
+            }
             container.addView(createHeader(context, LocaleController.getString(R.string.HelixArchiveDateRange), resourcesProvider),
                     LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
@@ -260,6 +273,24 @@ public final class ChatArchiveDialog {
             opts.maxFileMb = selectedMaxMb[0];
             opts.customFileName = fileNameInput.getText() != null ? fileNameInput.getText().toString().trim() : "";
             opts.password = passwordInput.getText() != null ? passwordInput.getText().toString() : "";
+            if (incrementalCell != null && incrementalCell.isChecked() && lastExportedMsgId > 0) {
+                opts.incremental = true;
+                opts.minMessageId = lastExportedMsgId;
+            }
+            if (scheduleCell != null && scheduleCell.isChecked()) {
+                ArchiveScheduleStore.ScheduleEntry entry = new ArchiveScheduleStore.ScheduleEntry();
+                entry.account = account;
+                entry.dialogId = dialogId;
+                entry.topicId = topicId;
+                entry.title = !TextUtils.isEmpty(chatTitle) ? chatTitle : ("Chat " + dialogId);
+                entry.intervalDays = 7;
+                entry.includeMedia = opts.includePhotos || opts.includeVideos || opts.includeVoices || opts.includeFiles;
+                entry.incremental = true;
+                entry.lastRunMs = System.currentTimeMillis();
+                entry.enabled = true;
+                ArchiveScheduleStore.upsert(entry);
+                ArchiveScheduleJobService.syncSchedule(context);
+            }
 
             if (selectedDays[0] > 0) {
                 int nowSec = (int) (System.currentTimeMillis() / 1000L);

@@ -4080,6 +4080,56 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
                         }
                 );
             }
+            if (chatActivity != null && currentAttachLayout == photoLayout && photoLayout != null) {
+                HashMap<Object, Object> selected = photoLayout.getSelectedPhotos();
+                if (selected != null && selected.size() == 1) {
+                    Object first = selected.values().iterator().next();
+                    if (first instanceof MediaController.PhotoEntry) {
+                        MediaController.PhotoEntry pe = (MediaController.PhotoEntry) first;
+                        if (pe.isVideo && !TextUtils.isEmpty(pe.path)) {
+                            options.add(R.drawable.msg_videocall, getString(R.string.HelixSendAsRoundVideo), () -> {
+                                if (messageSendPreview != null) {
+                                    messageSendPreview.dismiss(false);
+                                    messageSendPreview = null;
+                                }
+                                dismiss();
+                                app.helixgram.media.RoundVoiceConverter.sendVideoAsRoundMessage(
+                                        chatActivity,
+                                        currentAccount,
+                                        chatActivity.getDialogId(),
+                                        chatActivity.getTopicId(),
+                                        chatActivity.getHelixReplyingMessageObject(),
+                                        pe.path
+                                );
+                            });
+                        }
+                    }
+                }
+            }
+            if (chatActivity != null && currentAttachLayout == audioLayout && audioLayout != null) {
+                ArrayList<MediaController.AudioEntry> selectedAuds = audioLayout.getHelixSelectedAudios();
+                if (selectedAuds != null && !selectedAuds.isEmpty()) {
+                    options.add(R.drawable.msg_voice_unmuted, getString(R.string.HelixSendAsVoiceNote), () -> {
+                        if (messageSendPreview != null) {
+                            messageSendPreview.dismiss(false);
+                            messageSendPreview = null;
+                        }
+                        dismiss();
+                        for (MediaController.AudioEntry ae : selectedAuds) {
+                            if (ae != null && !TextUtils.isEmpty(ae.path)) {
+                                app.helixgram.media.RoundVoiceConverter.sendAudioAsVoiceNote(
+                                        chatActivity,
+                                        currentAccount,
+                                        chatActivity.getDialogId(),
+                                        chatActivity.getTopicId(),
+                                        chatActivity.getHelixReplyingMessageObject(),
+                                        ae.path
+                                );
+                            }
+                        }
+                    });
+                }
+            }
             options.setupSelectors();
             messageSendPreview.setItemOptions(options);
 

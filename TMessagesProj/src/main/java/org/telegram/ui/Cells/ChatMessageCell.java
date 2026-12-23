@@ -11317,6 +11317,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     TranscribeButton.canTranscribeTrial(currentMessageObject) || true
                 )
                 || TranscribeHelper.useTranscribeAI(currentAccount)
+                || app.helixgram.voice.HelixWhisperTranscriber.isAvailable()
                 /*||
                 MessagesController.getInstance(currentAccount).transcribeAudioTrialWeeklyNumber <= 0 &&
                 !MessagesController.getInstance(currentAccount).premiumFeaturesBlocked() &&

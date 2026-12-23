@@ -149,24 +149,36 @@ public class AyuGhostUtils {
         boolean readExcluded = dialogId != null && AyuGhostPreferences.getGhostModeReadExclusion(dialogId);
         boolean typingExcluded = dialogId != null && AyuGhostPreferences.getGhostModeTypingExclusion(dialogId);
 
-        // Block typing if disabled
-        if (!NekoConfig.sendUploadProgress.Bool() && (object instanceof TLRPC.TL_messages_setTyping || object instanceof TLRPC.TL_messages_setEncryptedTyping)) {
-            if (!typingExcluded) {
+        // Block typing if disabled (or forced ghost per-chat)
+        if (object instanceof TLRPC.TL_messages_setTyping || object instanceof TLRPC.TL_messages_setEncryptedTyping) {
+            boolean globalBlockTyping = !NekoConfig.sendUploadProgress.Bool() && !typingExcluded;
+            boolean effectiveBlockTyping = dialogId != null
+                    ? app.helixgram.privacy.PerChatGhostManager.shouldBlockTyping(dialogId, globalBlockTyping)
+                    : globalBlockTyping;
+            if (effectiveBlockTyping) {
                 FileLog.d("GhostMode: Blocking typing status request.");
                 return InterceptResult.Blocked(onCompleteOrig);
             }
         }
 
-        // Block read receipts if disabled
-        if (!NekoConfig.sendReadMessagePackets.Bool() && (isReadMessageRequest(object))) {
-            if (!AyuState.getAllowReadPacket() && !readExcluded) {
+        // Block read receipts if disabled (or forced ghost per-chat)
+        if (isReadMessageRequest(object)) {
+            boolean globalBlockRead = !NekoConfig.sendReadMessagePackets.Bool() && !readExcluded;
+            boolean effectiveBlockRead = dialogId != null
+                    ? app.helixgram.privacy.PerChatGhostManager.shouldBlockRead(dialogId, globalBlockRead)
+                    : globalBlockRead;
+            if (effectiveBlockRead && !AyuState.getAllowReadPacket()) {
                 FileLog.d("GhostMode: Blocking read status request and sending fake response.");
                 sendFakeReadResponse(onCompleteOrig);
                 return InterceptResult.Blocked(onCompleteOrig);
             }
         }
-        if (!NekoConfig.sendReadStoriesPackets.Bool() && isReadStoriesRequest(object)) {
-            if (!readExcluded) {
+        if (isReadStoriesRequest(object)) {
+            boolean globalBlockStories = !NekoConfig.sendReadStoriesPackets.Bool() && !readExcluded;
+            boolean effectiveBlockStories = dialogId != null
+                    ? app.helixgram.privacy.PerChatGhostManager.shouldBlockStories(dialogId, globalBlockStories)
+                    : globalBlockStories;
+            if (effectiveBlockStories) {
                 FileLog.d("GhostMode: Blocking story read request.");
                 return InterceptResult.Blocked(onCompleteOrig);
             }

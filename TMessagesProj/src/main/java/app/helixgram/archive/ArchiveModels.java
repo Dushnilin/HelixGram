@@ -29,6 +29,8 @@ public final class ArchiveModels {
         public boolean formatJson = true;
         public boolean formatMarkdown = false;
         public boolean includeDeletedAndEdits = true;
+        public boolean incremental = false;
+        public int minMessageId = 0;
         public String customFileName;
         public String password;
     }

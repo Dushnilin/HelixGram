@@ -4989,6 +4989,26 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             drawCounter(canvas, drawCounterMuted, countTop, countLeftLocal, countLeftOld, rightFragmentOpenedProgress, true);
         }
 
+        if (app.helixgram.privacy.PrivacyBlurController.isMetroBlurActive() && !isDialogFolder()) {
+            Paint maskPaint = Theme.fillingPaint(Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider));
+            if (storyParams != null && storyParams.originalAvatarRect != null && !storyParams.originalAvatarRect.isEmpty()) {
+                canvas.drawCircle(
+                        storyParams.originalAvatarRect.centerX(),
+                        storyParams.originalAvatarRect.centerY(),
+                        storyParams.originalAvatarRect.width() / 2f + dp(1),
+                        maskPaint
+                );
+            }
+            float textLeft = LocaleController.isRTL ? dp(48) : dp(messagePaddingStart);
+            float textRight = LocaleController.isRTL ? (getMeasuredWidth() - dp(messagePaddingStart)) : (getMeasuredWidth() - dp(48));
+            if (textRight > textLeft + dp(24)) {
+                AndroidUtilities.rectTmp.set(textLeft, dp(12), textLeft + (textRight - textLeft) * 0.62f, dp(28));
+                canvas.drawRoundRect(AndroidUtilities.rectTmp, dp(6), dp(6), maskPaint);
+                AndroidUtilities.rectTmp.set(textLeft, dp(36), textRight, Math.min(getMeasuredHeight() - dp(10), dp(58)));
+                canvas.drawRoundRect(AndroidUtilities.rectTmp, dp(6), dp(6), maskPaint);
+            }
+        }
+
         if (collapseOffset != 0) {
             canvas.restore();
         }

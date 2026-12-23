@@ -1888,6 +1888,7 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
                     .setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                     .setAudioProcessors(new AudioProcessor[]{
+                            app.helixgram.voice.SkipSilenceController.createProcessor(),
                             new TeeAudioProcessor(new VisualizerBufferSink())
                     })
                     .build();

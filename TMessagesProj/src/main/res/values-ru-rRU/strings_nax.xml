@@ -508,4 +508,166 @@
     <string name="HelixUpdateDownloadError">Ошибка загрузки: %1$s</string>
     <string name="HelixUpdateInstallPermissionTitle">Разрешение на установку</string>
     <string name="HelixUpdateInstallPermissionDesc">Разрешите HelixGram установку приложений в системных настройках, затем нажмите «Установить сейчас».</string>
+
+    <!-- HelixGram+ Suite v2 (17 новых функций) -->
+    <!-- #1 Whisper расшифровка -->
+    <string name="HelixWhisperTranscribe">Расшифровка Whisper (без Premium)</string>
+    <string name="HelixWhisperTranscribeDesc">Расшифровка голосовых и кружочков через Whisper API с локальным кэшем</string>
+    <string name="HelixWhisperSettings">Настройки Whisper API</string>
+    <string name="HelixWhisperPreset">Пресет провайдера</string>
+    <string name="HelixWhisperEndpointHint">URL эндпоинта (OpenAI/Groq совместимый)</string>
+    <string name="HelixWhisperApiKeyHint">API-ключ (пусто = взять ключ AI)</string>
+    <string name="HelixWhisperModelHint">Модель (напр. whisper-large-v3-turbo)</string>
+    <string name="HelixWhisperNotConfigured">Укажите API-ключ Whisper в настройках HelixGram+</string>
+    <string name="HelixWhisperFailed">Ошибка расшифровки: %1$s</string>
+    <string name="HelixWhisperSaved">Настройки Whisper сохранены</string>
+
+    <!-- #2 Анти-рекламный фильтр -->
+    <string name="HelixChannelAdFilter">Фильтр рекламы и слов в каналах</string>
+    <string name="HelixChannelAdFilterDesc">Скрывать или сворачивать посты по ключевым словам и Regex</string>
+    <string name="HelixChannelAdFilterRules">Правила фильтрации</string>
+    <string name="HelixChannelAdFilterMode">Действие для совпадений</string>
+    <string name="HelixChannelAdFilterModeHide">Скрывать полностью</string>
+    <string name="HelixChannelAdFilterModeCollapse">Сворачивать в строку (тап для показа)</string>
+    <string name="HelixChannelAdFilterStub">Скрыто фильтром (%1$s) — нажмите, чтобы открыть</string>
+    <string name="HelixChannelAdFilterAddRule">Добавить правило</string>
+    <string name="HelixChannelAdFilterPatternHint">Слово, домен или regex (напр. erid:)</string>
+    <string name="HelixChannelAdFilterIsRegex">Регулярное выражение (Regex)</string>
+    <string name="HelixChannelAdFilterNoteHint">Название (необязательно)</string>
+    <string name="HelixChannelAdFilterReset">Сбросить стандартные</string>
+    <string name="HelixChannelAdFilterEmpty">Правила фильтрации не заданы.</string>
+
+    <!-- #3 Дайджест папки -->
+    <string name="HelixFolderDigest">AI-дайджест папки</string>
+    <string name="HelixFolderDigestDesc">Сводка непрочитанных постов по папке со ссылками на сообщения</string>
+    <string name="HelixFolderDigestMenu">AI-дайджест папки</string>
+    <string name="HelixFolderDigestLoading">Собираю непрочитанное из «%1$s»…</string>
+    <string name="HelixFolderDigestEmpty">В этой папке нет непрочитанных постов.</string>
+    <string name="HelixFolderDigestTitle">AI-дайджест: %1$s</string>
+
+    <!-- #4 AI Live Translate -->
+    <string name="HelixLiveTranslate">AI-перевод чатов на лету</string>
+    <string name="HelixLiveTranslateDesc">Включает живой перевод ленты без Premium через AI + локальный кэш</string>
+    <string name="HelixLiveTranslateClearCache">Очистить кэш переводов</string>
+    <string name="HelixLiveTranslateCacheCleared">Кэш переводов очищен</string>
+
+    <!-- #5 Пропуск тишины -->
+    <string name="HelixSkipSilence">Пропуск тишины в голосовых и аудио</string>
+    <string name="HelixSkipSilenceDesc">Ускорение пауз в реальном времени через Media3</string>
+    <string name="HelixSkipSilenceShort">Без тишины</string>
+
+    <!-- #6 Персональный Ghost Mode -->
+    <string name="HelixPerChatGhost">Ghost Mode для этого чата</string>
+    <string name="HelixPerChatGhostDefault">По умолчанию (глобально)</string>
+    <string name="HelixPerChatGhostForceOn">Всегда Ghost (скрывать)</string>
+    <string name="HelixPerChatGhostForceOff">Всегда обычно (отправлять)</string>
+    <string name="HelixPerChatGhostRead">Статус прочтения</string>
+    <string name="HelixPerChatGhostTyping">Статус набора и записи</string>
+    <string name="HelixPerChatGhostStories">Просмотры историй</string>
+    <string name="HelixPerChatGhostSaved">Настройки Ghost для чата сохранены</string>
+
+    <!-- #7 Ложный ПИН-код -->
+    <string name="HelixDuressPin">Ложный ПИН-код (Duress PIN)</string>
+    <string name="HelixDuressPinDesc">При вводе этого кода тихо скрывает Vault, историю, заметки и закладки</string>
+    <string name="HelixDuressPinHint">Введите ложный ПИН (пусто — отключить)</string>
+    <string name="HelixDuressPinSaved">Ложный ПИН сохранён</string>
+    <string name="HelixDuressPinCleared">Ложный ПИН отключён</string>
+    <string name="HelixDuressClearHistory">Очищать историю удалений при Duress PIN</string>
+    <string name="HelixDuressPinConfigured">Задан</string>
+    <string name="HelixDuressPinNotSet">Не задан</string>
+
+    <!-- #8 Защита от мискликов -->
+    <string name="HelixSectionGuards">Защита от случайных действий</string>
+    <string name="HelixGuardCalls">Подтверждать звонки и видеозвонки</string>
+    <string name="HelixGuardCallsPrompt">Начать %1$s звонок с %2$s?</string>
+    <string name="HelixGuardShortVoice">Защита коротких голосовых (&lt; 1.2с)</string>
+    <string name="HelixGuardShortVoiceDesc">Переводить короткие записи в предпросмотр вместо мгновенной отправки</string>
+    <string name="HelixGuardMarkAllRead">Подтверждать «Прочитать всё»</string>
+    <string name="HelixGuardMarkAllReadPrompt">Отметить все непрочитанные чаты в папке как прочитанные?</string>
+    <string name="HelixGuardLeaveGroup">Подтверждать выход из закрытых групп</string>
+    <string name="HelixGuardLeaveGroupPrompt">Это закрытая группа без публичного юзернейма. Точно выйти?</string>
+
+    <!-- #9 Режим в метро и блюр в Recents -->
+    <string name="HelixPrivacyBlurRecent">Скрывать экран в списке приложений</string>
+    <string name="HelixPrivacyBlurRecentDesc">Защитная шторка в Recents без запрета на скриншоты</string>
+    <string name="HelixPrivacyBlurMetro">Режим в метро (блюр чатов)</string>
+    <string name="HelixPrivacyBlurMetroOn">Режим в метро включён</string>
+    <string name="HelixPrivacyBlurMetroOff">Режим в метро выключен</string>
+
+    <!-- #10 Видео -> кружочек и аудио -> голосовое -->
+    <string name="HelixSendAsRoundVideo">Отправить как кружочек (1:1)</string>
+    <string name="HelixSendAsVoiceNote">Отправить как голосовое</string>
+    <string name="HelixConvertingMedia">Подготовка медиа…</string>
+    <string name="HelixConvertMediaFailed">Ошибка конвертации: %1$s</string>
+
+    <!-- #11 Инкрементальный архив, расписание и просмотрщик -->
+    <string name="HelixArchiveIncremental">Инкрементально (только новые после #%1$d)</string>
+    <string name="HelixArchiveViewer">Просмотрщик архивов (ZIP)</string>
+    <string name="HelixArchiveViewerEmpty">ZIP-архивы HelixArchive пока не найдены.</string>
+    <string name="HelixArchiveViewerPasswordTitle">Зашифрованный архив</string>
+    <string name="HelixArchiveViewerPasswordHint">Введите пароль архива</string>
+    <string name="HelixArchiveViewerWrongPassword">Неверный пароль или повреждённый архив</string>
+    <string name="HelixArchiveViewerSearchHint">Поиск по архиву…</string>
+    <string name="HelixArchiveSchedule">Авто-архивация по расписанию</string>
+    <string name="HelixArchiveScheduleEmpty">Расписание пусто. Включите авто-бэкап в диалоге архивации любого чата.</string>
+    <string name="HelixArchiveScheduleAuto">Добавить в еженедельный авто-бэкап</string>
+    <string name="HelixArchiveScheduleDaily">Ежедневно</string>
+    <string name="HelixArchiveScheduleWeekly">Еженедельно</string>
+    <string name="HelixArchiveScheduleRunNow">Запустить сейчас</string>
+
+    <!-- #12 Авто-сохранение TTL и Stories -->
+    <string name="HelixAutoSaveTtl">Авто-сохранение одноразовых TTL-медиа</string>
+    <string name="HelixAutoSaveTtlDesc">Тихо сохранять самоуничтожающиеся фото и видео при открытии</string>
+    <string name="HelixStoryDownloading">Загрузка медиа истории…</string>
+    <string name="HelixStorySaved">История сохранена в галерею</string>
+    <string name="HelixStorySaveFailed">Не удалось сохранить историю</string>
+
+    <!-- #13 Инспектор и экспорт стикерпаков -->
+    <string name="HelixInspectorMenu">Инспектор HelixGram</string>
+    <string name="HelixInspectorTitle">Инспектор сообщения и профиля</string>
+    <string name="HelixInspectorCopyJson">Копировать JSON</string>
+    <string name="HelixInspectorCopied">JSON инспектора скопирован</string>
+    <string name="HelixInspectorRegDate">Прим. дата регистрации</string>
+    <string name="HelixExportStickerPackZip">Экспорт пака в ZIP</string>
+    <string name="HelixExportStickerProgress">Экспорт пака (%1$d / %2$d)…</string>
+    <string name="HelixExportStickerDone">Пак сохранён в Downloads/HelixGram/Stickers (%1$d файлов)</string>
+    <string name="HelixExportStickerFailed">Ошибка экспорта пака: %1$s</string>
+
+    <!-- #14 Word-by-Word Diff правок -->
+    <string name="HelixEditDiff">Подсветка правок по словам (Diff)</string>
+    <string name="HelixEditDiffDesc">Выделять удалённые и добавленные слова в истории редактирования</string>
+    <string name="HelixEditDiffTitle">Различия редакций (Diff)</string>
+
+    <!-- #15 Шаблоны ответов -->
+    <string name="HelixQuickReplies">Шаблоны ответов (/команда)</string>
+    <string name="HelixQuickRepliesDesc">Быстрая вставка заготовок с {date}, {time}, {name} в любых чатах</string>
+    <string name="HelixQuickRepliesEmpty">Шаблонов пока нет. Нажмите +, чтобы создать первый.</string>
+    <string name="HelixQuickReplyAdd">Новый шаблон</string>
+    <string name="HelixQuickReplyShortcutHint">Команда без / (напр. реквизиты)</string>
+    <string name="HelixQuickReplyTitleHint">Название (необязательно)</string>
+    <string name="HelixQuickReplyBodyHint">Текст шаблона (поддерживает {date}, {time}, {name}, {chat})</string>
+    <string name="HelixQuickReplySaved">Шаблон сохранён</string>
+
+    <!-- #16 Локальные закладки с тегами -->
+    <string name="HelixBookmarks">Локальные закладки (с тегами)</string>
+    <string name="HelixBookmarksDesc">Сохраняйте важные сообщения с #тегами локально без засорения Избранного</string>
+    <string name="HelixBookmarkAddMenu">В закладки (HelixGram)</string>
+    <string name="HelixBookmarkAdded">Добавлено в закладки</string>
+    <string name="HelixBookmarkRemoved">Закладка удалена</string>
+    <string name="HelixBookmarkTagsHint">Теги через пробел/запятую (напр. #важно #гайд)</string>
+    <string name="HelixBookmarkNoteHint">Короткая заметка (необязательно)</string>
+    <string name="HelixBookmarksEmpty">Закладок пока нет. Нажмите на сообщение → «В закладки (HelixGram)».</string>
+    <string name="HelixBookmarksAllTags">Все</string>
+
+    <!-- #17 Единый зашифрованный бэкап (.helixbackup) -->
+    <string name="HelixBackupTitle">Зашифрованный бэкап (.helixbackup)</string>
+    <string name="HelixBackupDesc">Кроссплатформенный AES-256-GCM бэкап (Android ↔ Desktop)</string>
+    <string name="HelixBackupExport">Экспорт .helixbackup</string>
+    <string name="HelixBackupImport">Импорт .helixbackup</string>
+    <string name="HelixBackupIncludeSecrets">Включить API-ключи AI / Whisper</string>
+    <string name="HelixBackupPasswordHint">Пароль шифрования (мин. 4 символа)</string>
+    <string name="HelixBackupExported">Бэкап сохранён: %1$s</string>
+    <string name="HelixBackupImported">Бэкап восстановлен: %1$s</string>
+    <string name="HelixBackupFailed">Ошибка бэкапа: %1$s</string>
+    <string name="HelixBackupSendSaved">Отправить в Избранное</string>
 </resources>

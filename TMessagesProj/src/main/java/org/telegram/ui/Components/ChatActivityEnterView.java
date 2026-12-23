@@ -644,6 +644,7 @@ public class ChatActivityEnterView extends FrameLayout implements
     public boolean emojiViewVisible;
     private boolean botKeyboardViewVisible;
     private TimerView recordTimerView;
+    private long helixAudioRecordStartMs;
     private FrameLayout audioVideoButtonContainer;
     private boolean audioVideoButtonContainerForbidden;
     private ChatActivityEnterViewAnimatedIconView audioVideoSendButton;
@@ -1264,6 +1265,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 if (recordTimerView != null) {
                     recordTimerView.start(0);
                 }
+                helixAudioRecordStartMs = SystemClock.elapsedRealtime();
                 if (recordDot != null) {
                     recordDot.enterAnimation = false;
                 }
@@ -4488,7 +4490,8 @@ public class ChatActivityEnterView extends FrameLayout implements
                                 }
                                 delegate.needStartRecordVideo(NekoConfig.confirmAVMessage.Bool() ? 3 : 1, true, 0, 0, voiceOnce ? 0x7FFFFFFF : 0, effectId, 0);
                                 sendButton.setEffect(effectId = 0);
-                            } else if (NekoConfig.confirmAVMessage.Bool()) {
+                            } else if (NekoConfig.confirmAVMessage.Bool()
+                                    || app.helixgram.privacy.AntiMisclickGuard.shouldInterceptShortVoice(SystemClock.elapsedRealtime() - helixAudioRecordStartMs)) {
                                 MediaController.getInstance().stopRecording(2, true, 0, voiceOnce, 0);
                             } else {
                                 if (recordingAudioVideo && isInScheduleMode()) {
@@ -4667,7 +4670,8 @@ public class ChatActivityEnterView extends FrameLayout implements
                                     AlertsCreator.createScheduleDatePickerDialog(parentActivity, parentFragment.getDialogId(), (notify, scheduleDate, scheduleRepeatPeriod) -> MediaController.getInstance().stopRecording(1, notify, scheduleDate, voiceOnce, 0), () -> MediaController.getInstance().stopRecording(0, false, 0, voiceOnce, 0), resourcesProvider);
                                 }
                                 delegate.needStartRecordAudio(0);
-                                MediaController.getInstance().stopRecording(NekoConfig.confirmAVMessage.Bool() ? 2 : isInScheduleMode() ? 3 : 1, true, 0, voiceOnce, 0);
+                                boolean helixShortVoice = app.helixgram.privacy.AntiMisclickGuard.shouldInterceptShortVoice(SystemClock.elapsedRealtime() - helixAudioRecordStartMs);
+                                MediaController.getInstance().stopRecording((NekoConfig.confirmAVMessage.Bool() || helixShortVoice) ? 2 : isInScheduleMode() ? 3 : 1, true, 0, voiceOnce, 0);
                             }
                             if (!NekoConfig.confirmAVMessage.Bool()) {
                                 recordingAudioVideo = false;

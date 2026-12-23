@@ -1565,6 +1565,19 @@ public class MentionsAdapter extends RecyclerListView.SelectionAdapter implement
             ArrayList<TLRPC.User> newResultUsers = new ArrayList<>();
             ArrayList<Boolean> newResultEphemeral = new ArrayList<>();
             final String command = result.toString().toLowerCase();
+            java.util.List<app.helixgram.qol.QuickReplyStore.Snippet> helixSnippets = app.helixgram.qol.QuickReplyStore.findMatching(command);
+            for (int hs = 0; hs < helixSnippets.size(); hs++) {
+                app.helixgram.qol.QuickReplyStore.Snippet sn = helixSnippets.get(hs);
+                if (sn == null || TextUtils.isEmpty(sn.shortcut)) continue;
+                newResult.add("/" + sn.shortcut);
+                String desc = !TextUtils.isEmpty(sn.title) ? sn.title : (sn.body != null ? sn.body.replace('\n', ' ') : "");
+                if (desc.length() > 64) {
+                    desc = desc.substring(0, 64) + "…";
+                }
+                newResultHelp.add("✦ " + desc);
+                newResultUsers.add(null);
+                newResultEphemeral.add(false);
+            }
             for (int b = 0; b < botInfo.size(); b++) {
                 TL_bots.BotInfo info = botInfo.valueAt(b);
                 for (int a = 0; a < info.commands.size(); a++) {

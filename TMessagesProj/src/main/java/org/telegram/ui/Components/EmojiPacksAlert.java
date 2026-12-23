@@ -1478,6 +1478,11 @@ public class EmojiPacksAlert extends BottomSheet implements NotificationCenter.N
         } else {
             stickersUrl = "https://" + MessagesController.getInstance(currentAccount).linkPrefix + "/addstickers/" + stickerSet.set.short_name;
         }
+        if (id == 109) {
+            Context ctx = fragment != null && fragment.getParentActivity() != null ? fragment.getParentActivity() : getContext();
+            app.helixgram.inspector.StickerPackExporter.exportStickerSet(ctx, currentAccount, stickerSet, resourcesProvider);
+            return;
+        }
         if (id == 1) {
             Context context = null;
             if (fragment != null) {
@@ -1775,6 +1780,7 @@ public class EmojiPacksAlert extends BottomSheet implements NotificationCenter.N
                 optionsButton.addSubItem(2, R.drawable.msg_link, LocaleController.getString(R.string.CopyLink));
                 optionsButton.addSubItem(menu_qrcode, R.drawable.msg_qrcode, LocaleController.getString(R.string.ShareQRCode));
                 optionsButton.addSubItem(menu_user_profile, R.drawable.msg_openprofile, LocaleController.getString(R.string.ChannelAdmin));
+                optionsButton.addSubItem(109, R.drawable.msg_download, LocaleController.getString(R.string.HelixExportStickerPackZip));
                 optionsButton.setOnClickListener(v -> optionsButton.toggleSubMenu());
                 optionsButton.setDelegate(EmojiPacksAlert.this::onSubItemClick);
                 optionsButton.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));

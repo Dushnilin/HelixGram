@@ -672,6 +672,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int shadow_ban = 107;
     private final static int helix_edit_note = 108;
     private final static int helix_profile_history = 109;
+    private final static int helix_per_chat_ghost = 110;
+    private final static int helix_user_inspector = 111;
 
     private Rect rect = new Rect();
 
@@ -3150,6 +3152,19 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         TLRPC.User u = getMessagesController().getUser(userId);
                         String peerName = u != null ? UserObject.getUserName(u) : String.valueOf(userId);
                         app.helixgram.notes.ProfileHistoryDialog.show(getParentActivity(), userId, peerName, resourcesProvider);
+                    }
+                } else if (id == helix_per_chat_ghost) {
+                    long did = getDialogId();
+                    if (did == 0) {
+                        did = userId != 0 ? userId : -chatId;
+                    }
+                    app.helixgram.privacy.PerChatGhostManager.showDialog(getParentActivity(), did, resourcesProvider);
+                } else if (id == helix_user_inspector) {
+                    if (userId != 0) {
+                        TLRPC.User u = getMessagesController().getUser(userId);
+                        if (u != null) {
+                            app.helixgram.inspector.HelixInspectorSheet.showForUser(getParentActivity(), currentAccount, u, resourcesProvider);
+                        }
                     }
                 } else if (id == delete_topic) {
                     AlertDialog.Builder builder = new AlertDialog.Builder(getContext());
@@ -7131,14 +7146,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (userId != 0) {
             TLRPC.User user = getMessagesController().getUser(userId);
             if (user != null) {
-                VoIPHelper.startCall(user, isVideoCall, userInfo != null && userInfo.video_calls_available, getParentActivity(), userInfo, getAccountInstance());
+                app.helixgram.privacy.AntiMisclickGuard.confirmCall(getParentActivity(), UserObject.getUserName(user), isVideoCall, getResourceProvider(), () ->
+                        VoIPHelper.startCall(user, isVideoCall, userInfo != null && userInfo.video_calls_available, getParentActivity(), userInfo, getAccountInstance()));
             }
         } else if (chatId != 0) {
             ChatObject.Call call = getMessagesController().getGroupCall(chatId, false);
             if (call == null) {
                 VoIPHelper.showGroupCallAlert(ProfileActivity.this, currentChat, null, false, getAccountInstance());
             } else {
-                VoIPHelper.startCall(currentChat, null, null, false, getParentActivity(), ProfileActivity.this, getAccountInstance());
+                String chatTitle = currentChat != null && currentChat.title != null ? currentChat.title : "";
+                app.helixgram.privacy.AntiMisclickGuard.confirmCall(getParentActivity(), chatTitle, false, getResourceProvider(), () ->
+                        VoIPHelper.startCall(currentChat, null, null, false, getParentActivity(), ProfileActivity.this, getAccountInstance()));
             }
         }
     }
@@ -11840,15 +11858,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 updateListAnimated(true);
             }
         } else {
-            getNotificationCenter().removeObserver(this, NotificationCenter.closeChats);
-            if (AndroidUtilities.isTablet()) {
-                getNotificationCenter().postNotificationName(NotificationCenter.closeChats, -chatId);
-            } else {
-                getNotificationCenter().postNotificationName(NotificationCenter.closeChats);
-            }
-            getMessagesController().deleteParticipantFromChat(chatId, getMessagesController().getUser(getUserConfig().getClientUserId()));
-            playProfileAnimation = 0;
-            finishFragment();
+            app.helixgram.privacy.AntiMisclickGuard.confirmLeavePrivateGroup(getParentActivity(), currentChat, getResourceProvider(), () -> {
+                getNotificationCenter().removeObserver(this, NotificationCenter.closeChats);
+                if (AndroidUtilities.isTablet()) {
+                    getNotificationCenter().postNotificationName(NotificationCenter.closeChats, -chatId);
+                } else {
+                    getNotificationCenter().postNotificationName(NotificationCenter.closeChats);
+                }
+                getMessagesController().deleteParticipantFromChat(chatId, getMessagesController().getUser(getUserConfig().getClientUserId()));
+                playProfileAnimation = 0;
+                finishFragment();
+            });
         }
     }
 
@@ -13831,6 +13851,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         if (app.helixgram.HelixConfig.enableProfileHistory.Bool() && userId != 0) {
             menu.addSubItem(helix_profile_history, R.drawable.msg_log, getString(R.string.HelixProfileHistoryTitle));
+        }
+        menu.addSubItem(helix_per_chat_ghost, R.drawable.ayu_ghost_solar, getString(R.string.HelixPerChatGhost));
+        if (userId != 0) {
+            menu.addSubItem(helix_user_inspector, R.drawable.msg_info, getString(R.string.HelixInspectorMenu));
         }
         if (userId == 0 && !ChatObject.hasAdminRights(currentChat)) {
             menu.addSubItem(report, R.drawable.msg_report, getString(R.string.ReportChat)).setColors(getThemedColor(Theme.key_text_RedRegular), getThemedColor(Theme.key_text_RedRegular));

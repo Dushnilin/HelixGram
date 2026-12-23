@@ -28,6 +28,9 @@ public final class HiddenChatsVault {
     }
 
     public static boolean matchesVaultPin(CharSequence query) {
+        if (DuressPinManager.isDuressActive()) {
+            return false;
+        }
         if (!isVaultConfigured() || query == null) {
             return false;
         }

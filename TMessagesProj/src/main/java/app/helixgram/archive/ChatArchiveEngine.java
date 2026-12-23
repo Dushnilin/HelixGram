@@ -206,6 +206,17 @@ public final class ChatArchiveEngine {
         }
 
         copyToPublicDownloads(context, localZipFile, zipFileName);
+        if (opts.selectedMessages == null || opts.selectedMessages.isEmpty()) {
+            int maxId = 0;
+            for (ArchiveModels.ArchivedMessage am : finalMessages) {
+                if (am != null && am.id > maxId) {
+                    maxId = am.id;
+                }
+            }
+            if (maxId > 0) {
+                ArchiveIncrementalStore.recordExport(opts.dialogId, opts.topicId, maxId, zipFileName);
+            }
+        }
         return localZipFile;
     }
 
@@ -303,6 +314,9 @@ public final class ChatArchiveEngine {
                 if (tlMsg.date > 0 && tlMsg.date < oldestDate) {
                     oldestDate = tlMsg.date;
                 }
+                if (opts.incremental && opts.minMessageId > 0 && tlMsg.id <= opts.minMessageId) {
+                    continue;
+                }
                 if (opts.dateToSec > 0 && tlMsg.date > opts.dateToSec) {
                     continue;
                 }
@@ -318,6 +332,9 @@ public final class ChatArchiveEngine {
 
             report(listener, LocaleController.formatString(R.string.HelixArchiveFetching, outMessages.size()), 0, 0, true);
 
+            if (opts.incremental && opts.minMessageId > 0 && lowestId != Integer.MAX_VALUE && lowestId <= opts.minMessageId) {
+                break;
+            }
             if (opts.dateFromSec > 0 && oldestDate != Integer.MAX_VALUE && oldestDate < opts.dateFromSec) {
                 break;
             }

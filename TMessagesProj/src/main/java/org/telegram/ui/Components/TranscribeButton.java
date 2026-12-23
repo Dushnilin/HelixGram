@@ -124,7 +124,7 @@ public class TranscribeButton {
 
         this.isOpen = false;
         this.shouldBeOpen = false;
-        premium = parent.getMessageObject() != null && (UserConfig.getInstance(parent.getMessageObject().currentAccount).isPremium() || TranscribeHelper.useTranscribeAI(parent.getMessageObject().currentAccount));
+        premium = parent.getMessageObject() != null && (UserConfig.getInstance(parent.getMessageObject().currentAccount).isPremium() || TranscribeHelper.useTranscribeAI(parent.getMessageObject().currentAccount) || app.helixgram.voice.HelixWhisperTranscriber.isAvailable());
 
         loadingFloat = new AnimatedFloat(parent, 250, CubicBezierInterpolator.EASE_OUT_QUINT);
         animatedDrawLock = new AnimatedFloat(parent, 250, CubicBezierInterpolator.EASE_OUT_QUINT);
@@ -715,6 +715,40 @@ public class TranscribeButton {
             } else {
                 if (BuildVars.LOGS_ENABLED) {
                     FileLog.d("sending Transcription request, msg_id=" + messageId + " dialog_id=" + dialogId);
+                }
+                if (app.helixgram.voice.HelixWhisperTranscriber.isAvailable()) {
+                    long id = Utilities.random.nextLong();
+                    if (transcribeOperationsByDialogPosition == null) {
+                        transcribeOperationsByDialogPosition = new HashMap<>();
+                    }
+                    transcribeOperationsByDialogPosition.put(reqInfoHash(messageObject), messageObject);
+                    app.helixgram.voice.HelixWhisperTranscriber.transcribeMessage(account, messageObject, (text, error) -> {
+                        if (!TextUtils.isEmpty(text)) {
+                            if (transcribeOperationsById == null) {
+                                transcribeOperationsById = new HashMap<>();
+                            }
+                            transcribeOperationsById.put(id, messageObject);
+                            messageObject.messageOwner.voiceTranscriptionId = id;
+
+                            final long duration = SystemClock.elapsedRealtime() - start;
+                            TranscribeButton.openVideoTranscription(messageObject);
+                            messageObject.messageOwner.voiceTranscriptionOpen = true;
+                            messageObject.messageOwner.voiceTranscriptionFinal = true;
+
+                            MessagesStorage.getInstance(account).updateMessageVoiceTranscription(dialogId, messageId, text, messageObject.messageOwner);
+                            AndroidUtilities.runOnUIThread(() -> finishTranscription(messageObject, id, text), Math.max(0, minDuration - duration));
+                        } else {
+                            AndroidUtilities.runOnUIThread(() -> {
+                                if (transcribeOperationsByDialogPosition != null) {
+                                    transcribeOperationsByDialogPosition.remove(reqInfoHash(messageObject));
+                                }
+                                NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.voiceTranscriptionUpdate, messageObject);
+                                NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.updateTranscriptionLock);
+                                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.showBulletin, Bulletin.TYPE_ERROR, !TextUtils.isEmpty(error) ? error : getString(R.string.ErrorOccurred));
+                            });
+                        }
+                    });
+                    return;
                 }
                 if (TranscribeHelper.useTranscribeAI(account)) {
                     var path = MessageHelper.getPathToMessage(messageObject);
@@ -1398,7 +1432,7 @@ public class TranscribeButton {
         if (UserConfig.getInstance(messageObject.currentAccount).isPremium()) {
             return false;
         }
-        if (TranscribeHelper.useTranscribeAI(messageObject.currentAccount)) {
+        if (TranscribeHelper.useTranscribeAI(messageObject.currentAccount) || app.helixgram.voice.HelixWhisperTranscriber.isAvailable()) {
             return false;
         }
         ConnectionsManager cc = ConnectionsManager.getInstance(messageObject.currentAccount);

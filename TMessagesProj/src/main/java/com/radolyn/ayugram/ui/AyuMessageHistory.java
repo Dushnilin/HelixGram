@@ -112,12 +112,36 @@ public class AyuMessageHistory extends NekoDelegateFragment {
     }
 
     private void updateHistory() {
+        if (app.helixgram.privacy.DuressPinManager.isDuressActive()) {
+            messages = new ArrayList<>();
+            applySearchFilter();
+            return;
+        }
         messages = AyuMessagesController.getInstance().getRevisions(getUserConfig().clientUserId, messageObject.messageOwner.dialog_id, messageObject.messageOwner.id);
         if (messages == null) {
             messages = new ArrayList<>();
         }
         cacheAttachmentFileNames();
         applySearchFilter();
+    }
+
+    private void showWordDiff() {
+        Context ctx = getParentActivity();
+        if (ctx == null || messages == null || messages.isEmpty()) {
+            return;
+        }
+        EditedMessage oldest = messages.get(messages.size() - 1);
+        String oldText = oldest != null && oldest.text != null ? oldest.text : "";
+        String newText = messageObject != null && messageObject.messageOwner != null && messageObject.messageOwner.message != null
+                ? messageObject.messageOwner.message
+                : (messages.get(0) != null && messages.get(0).text != null ? messages.get(0).text : "");
+        app.helixgram.qol.WordDiffFormatter.showDiffDialog(
+                ctx,
+                getString(R.string.HelixEditDiffTitle),
+                oldText,
+                newText,
+                getResourceProvider()
+        );
     }
 
     private void cacheAttachmentFileNames() {
@@ -151,11 +175,16 @@ public class AyuMessageHistory extends NekoDelegateFragment {
             public void onItemClick(int id) {
                 if (id == -1) {
                     finishFragment();
+                } else if (id == 10) {
+                    showWordDiff();
                 }
             }
         });
 
         ActionBarMenu menu = actionBar.createMenu();
+        if (app.helixgram.HelixConfig.enableEditDiff.Bool() && messages != null && !messages.isEmpty()) {
+            menu.addItem(10, R.drawable.msg_info);
+        }
         searchItem = menu.addItem(0, R.drawable.outline_header_search).setIsSearchField(true);
         searchItem.setSearchPaddingStart(12);
         searchItem.setSearchFieldHint(getString(R.string.Search));

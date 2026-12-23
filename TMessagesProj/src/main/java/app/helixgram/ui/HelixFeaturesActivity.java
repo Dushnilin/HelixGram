@@ -13,7 +13,6 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
-import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BuildConfig;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
@@ -24,7 +23,22 @@ import org.telegram.ui.Cells.TextSettingsCell;
 import org.telegram.ui.Components.LayoutHelper;
 
 import app.helixgram.HelixConfig;
+import app.helixgram.ai.HelixLiveTranslator;
+import app.helixgram.archive.ArchiveScheduleActivity;
+import app.helixgram.archive.ArchiveScheduleStore;
+import app.helixgram.archive.ArchiveViewerActivity;
+import app.helixgram.backup.HelixBackupDialog;
+import app.helixgram.privacy.AdFilterRulesActivity;
+import app.helixgram.privacy.ChannelAdFilter;
+import app.helixgram.privacy.DuressPinManager;
+import app.helixgram.privacy.GlobalDeletedHistoryActivity;
+import app.helixgram.privacy.PrivacyBlurController;
+import app.helixgram.qol.HelixBookmarksActivity;
+import app.helixgram.qol.QuickRepliesActivity;
+import app.helixgram.qol.QuickReplyStore;
 import app.helixgram.updater.GitHubUpdateManager;
+import app.helixgram.voice.HelixWhisperTranscriber;
+import app.helixgram.voice.SkipSilenceController;
 import tw.nekomimi.nekogram.config.ConfigItem;
 import tw.nekomimi.nekogram.helpers.remote.UpdateHelper;
 import tw.nekomimi.nekogram.settings.BaseNekoSettingsActivity;
@@ -40,14 +54,23 @@ public class HelixFeaturesActivity extends BaseNekoSettingsActivity {
     private int allowScreenshotsRow;
     private int blockScreenshotNotifyRow;
     private int allowSaveTtlRow;
+    private int autoSaveTtlRow;
     private int freedomDividerRow;
 
     private int archiveHeaderRow;
+    private int archiveViewerRow;
+    private int archiveScheduleRow;
     private int archiveIncludeDeletedRow;
     private int archiveMaxFileMbRow;
     private int archiveDividerRow;
 
     private int aiHeaderRow;
+    private int whisperTranscribeRow;
+    private int whisperSettingsRow;
+    private int skipSilenceRow;
+    private int aiFolderDigestRow;
+    private int aiLiveTranslateRow;
+    private int aiLiveTranslateClearRow;
     private int aiSummaryRow;
     private int aiComposeRow;
     private int aiVoiceSummaryRow;
@@ -56,12 +79,27 @@ public class HelixFeaturesActivity extends BaseNekoSettingsActivity {
     private int privacyHeaderRow;
     private int globalDeletedRow;
     private int hiddenVaultPinRow;
+    private int duressPinRow;
+    private int channelAdFilterRulesRow;
     private int blockAllAdsRow;
+    private int privacyBlurRecentRow;
+    private int privacyBlurMetroRow;
     private int stripExifRow;
     private int cleanUrlTrackersRow;
     private int privacyDividerRow;
 
+    private int guardsHeaderRow;
+    private int guardCallsRow;
+    private int guardShortVoiceRow;
+    private int guardMarkAllReadRow;
+    private int guardLeaveGroupRow;
+    private int guardsDividerRow;
+
     private int qolHeaderRow;
+    private int quickRepliesRow;
+    private int bookmarksRow;
+    private int backupRow;
+    private int editDiffRow;
     private int contactNotesRow;
     private int profileHistoryRow;
     private int qolDividerRow;
@@ -83,14 +121,23 @@ public class HelixFeaturesActivity extends BaseNekoSettingsActivity {
         allowScreenshotsRow = addRow();
         blockScreenshotNotifyRow = addRow();
         allowSaveTtlRow = addRow();
+        autoSaveTtlRow = addRow();
         freedomDividerRow = addRow();
 
         archiveHeaderRow = addRow();
+        archiveViewerRow = addRow();
+        archiveScheduleRow = addRow();
         archiveIncludeDeletedRow = addRow();
         archiveMaxFileMbRow = addRow();
         archiveDividerRow = addRow();
 
         aiHeaderRow = addRow();
+        whisperTranscribeRow = addRow();
+        whisperSettingsRow = addRow();
+        skipSilenceRow = addRow();
+        aiFolderDigestRow = addRow();
+        aiLiveTranslateRow = addRow();
+        aiLiveTranslateClearRow = addRow();
         aiSummaryRow = addRow();
         aiComposeRow = addRow();
         aiVoiceSummaryRow = addRow();
@@ -99,12 +146,27 @@ public class HelixFeaturesActivity extends BaseNekoSettingsActivity {
         privacyHeaderRow = addRow();
         globalDeletedRow = addRow();
         hiddenVaultPinRow = addRow();
+        duressPinRow = addRow();
+        channelAdFilterRulesRow = addRow();
         blockAllAdsRow = addRow();
+        privacyBlurRecentRow = addRow();
+        privacyBlurMetroRow = addRow();
         stripExifRow = addRow();
         cleanUrlTrackersRow = addRow();
         privacyDividerRow = addRow();
 
+        guardsHeaderRow = addRow();
+        guardCallsRow = addRow();
+        guardShortVoiceRow = addRow();
+        guardMarkAllReadRow = addRow();
+        guardLeaveGroupRow = addRow();
+        guardsDividerRow = addRow();
+
         qolHeaderRow = addRow();
+        quickRepliesRow = addRow();
+        bookmarksRow = addRow();
+        backupRow = addRow();
+        editDiffRow = addRow();
         contactNotesRow = addRow();
         profileHistoryRow = addRow();
         qolDividerRow = addRow();
@@ -134,10 +196,34 @@ public class HelixFeaturesActivity extends BaseNekoSettingsActivity {
             toggle(view, HelixConfig.blockScreenshotNotifications);
         } else if (position == allowSaveTtlRow) {
             toggle(view, HelixConfig.allowSaveTtlMedia);
+        } else if (position == autoSaveTtlRow) {
+            toggle(view, HelixConfig.autoSaveTtlMedia);
+        } else if (position == archiveViewerRow) {
+            presentFragment(new ArchiveViewerActivity());
+        } else if (position == archiveScheduleRow) {
+            presentFragment(new ArchiveScheduleActivity());
         } else if (position == archiveIncludeDeletedRow) {
             toggle(view, HelixConfig.archiveIncludeDeleted);
         } else if (position == archiveMaxFileMbRow) {
             showMaxFileSizePicker();
+        } else if (position == whisperTranscribeRow) {
+            toggle(view, HelixConfig.whisperTranscribeEnabled);
+        } else if (position == whisperSettingsRow) {
+            HelixWhisperTranscriber.showSettingsDialog(getParentActivity(), resourcesProvider);
+        } else if (position == skipSilenceRow) {
+            boolean next = SkipSilenceController.toggle();
+            if (view instanceof TextCheckCell) {
+                ((TextCheckCell) view).setChecked(next);
+            }
+        } else if (position == aiFolderDigestRow) {
+            toggle(view, HelixConfig.aiFolderDigestEnabled);
+        } else if (position == aiLiveTranslateRow) {
+            toggle(view, HelixConfig.aiLiveTranslateEnabled);
+        } else if (position == aiLiveTranslateClearRow) {
+            HelixLiveTranslator.clearCache();
+            if (getParentActivity() != null) {
+                Toast.makeText(getParentActivity(), getString(R.string.HelixLiveTranslateCacheCleared), Toast.LENGTH_SHORT).show();
+            }
         } else if (position == aiSummaryRow) {
             toggle(view, HelixConfig.aiSummaryEnabled);
         } else if (position == aiComposeRow) {
@@ -148,12 +234,47 @@ public class HelixFeaturesActivity extends BaseNekoSettingsActivity {
             openGlobalDeletedHistory();
         } else if (position == hiddenVaultPinRow) {
             showVaultPinDialog();
+        } else if (position == duressPinRow) {
+            DuressPinManager.showConfigDialog(getParentActivity(), resourcesProvider, () -> {
+                if (listAdapter != null) {
+                    listAdapter.notifyItemChanged(duressPinRow);
+                }
+            });
+        } else if (position == channelAdFilterRulesRow) {
+            presentFragment(new AdFilterRulesActivity());
         } else if (position == blockAllAdsRow) {
             toggle(view, HelixConfig.blockAllAds);
+        } else if (position == privacyBlurRecentRow) {
+            toggle(view, HelixConfig.privacyBlurRecentApps);
+        } else if (position == privacyBlurMetroRow) {
+            boolean active = PrivacyBlurController.toggleMetroBlur(getParentActivity());
+            if (view instanceof TextCheckCell) {
+                ((TextCheckCell) view).setChecked(active);
+            }
         } else if (position == stripExifRow) {
             toggle(view, HelixConfig.stripExifOnSend);
         } else if (position == cleanUrlTrackersRow) {
             toggle(view, HelixConfig.cleanUrlTrackers);
+        } else if (position == guardCallsRow) {
+            toggle(view, HelixConfig.guardConfirmCalls);
+        } else if (position == guardShortVoiceRow) {
+            int next = HelixConfig.guardShortVoiceMs.Int() > 0 ? 0 : 1200;
+            HelixConfig.guardShortVoiceMs.setConfigInt(next);
+            if (view instanceof TextCheckCell) {
+                ((TextCheckCell) view).setChecked(next > 0);
+            }
+        } else if (position == guardMarkAllReadRow) {
+            toggle(view, HelixConfig.guardConfirmMarkAllRead);
+        } else if (position == guardLeaveGroupRow) {
+            toggle(view, HelixConfig.guardConfirmLeaveGroup);
+        } else if (position == quickRepliesRow) {
+            presentFragment(new QuickRepliesActivity());
+        } else if (position == bookmarksRow) {
+            presentFragment(new HelixBookmarksActivity());
+        } else if (position == backupRow) {
+            HelixBackupDialog.show(this, getParentActivity(), resourcesProvider);
+        } else if (position == editDiffRow) {
+            toggle(view, HelixConfig.enableEditDiff);
         } else if (position == contactNotesRow) {
             toggle(view, HelixConfig.enableContactNotes);
         } else if (position == profileHistoryRow) {
@@ -207,7 +328,7 @@ public class HelixFeaturesActivity extends BaseNekoSettingsActivity {
     }
 
     protected void openGlobalDeletedHistory() {
-        presentFragment(new app.helixgram.privacy.GlobalDeletedHistoryActivity());
+        presentFragment(new GlobalDeletedHistoryActivity());
     }
 
     private void toggle(View view, ConfigItem item) {
@@ -293,6 +414,8 @@ public class HelixFeaturesActivity extends BaseNekoSettingsActivity {
                     cell.setText(getString(R.string.HelixSectionAi));
                 } else if (position == privacyHeaderRow) {
                     cell.setText(getString(R.string.HelixSectionPrivacy));
+                } else if (position == guardsHeaderRow) {
+                    cell.setText(getString(R.string.HelixSectionGuards));
                 } else if (position == qolHeaderRow) {
                     cell.setText(getString(R.string.HelixSectionQol));
                 } else if (position == updatesHeaderRow) {
@@ -311,9 +434,19 @@ public class HelixFeaturesActivity extends BaseNekoSettingsActivity {
                 } else if (position == blockScreenshotNotifyRow) {
                     cell.setTextAndCheck(getString(R.string.HelixBlockScreenshotNotify), HelixConfig.blockScreenshotNotifications.Bool(), true);
                 } else if (position == allowSaveTtlRow) {
-                    cell.setTextAndCheck(getString(R.string.HelixAllowSaveTtl), HelixConfig.allowSaveTtlMedia.Bool(), false);
+                    cell.setTextAndCheck(getString(R.string.HelixAllowSaveTtl), HelixConfig.allowSaveTtlMedia.Bool(), true);
+                } else if (position == autoSaveTtlRow) {
+                    cell.setTextAndValueAndCheck(getString(R.string.HelixAutoSaveTtl), getString(R.string.HelixAutoSaveTtlDesc), HelixConfig.autoSaveTtlMedia.Bool(), true, false);
                 } else if (position == archiveIncludeDeletedRow) {
                     cell.setTextAndCheck(getString(R.string.HelixArchiveIncludeDeleted), HelixConfig.archiveIncludeDeleted.Bool(), true);
+                } else if (position == whisperTranscribeRow) {
+                    cell.setTextAndValueAndCheck(getString(R.string.HelixWhisperTranscribe), getString(R.string.HelixWhisperTranscribeDesc), HelixConfig.whisperTranscribeEnabled.Bool(), true, true);
+                } else if (position == skipSilenceRow) {
+                    cell.setTextAndValueAndCheck(getString(R.string.HelixSkipSilence), getString(R.string.HelixSkipSilenceDesc), SkipSilenceController.isEnabled(), true, true);
+                } else if (position == aiFolderDigestRow) {
+                    cell.setTextAndValueAndCheck(getString(R.string.HelixFolderDigest), getString(R.string.HelixFolderDigestDesc), HelixConfig.aiFolderDigestEnabled.Bool(), true, true);
+                } else if (position == aiLiveTranslateRow) {
+                    cell.setTextAndValueAndCheck(getString(R.string.HelixLiveTranslate), getString(R.string.HelixLiveTranslateDesc), HelixConfig.aiLiveTranslateEnabled.Bool(), true, true);
                 } else if (position == aiSummaryRow) {
                     cell.setTextAndValueAndCheck(getString(R.string.HelixAiSummary), getString(R.string.HelixAiSummaryDesc), HelixConfig.aiSummaryEnabled.Bool(), true, true);
                 } else if (position == aiComposeRow) {
@@ -322,10 +455,24 @@ public class HelixFeaturesActivity extends BaseNekoSettingsActivity {
                     cell.setTextAndValueAndCheck(getString(R.string.HelixAiVoiceSummary), getString(R.string.HelixAiVoiceSummaryDesc), HelixConfig.aiVoiceSummaryEnabled.Bool(), true, false);
                 } else if (position == blockAllAdsRow) {
                     cell.setTextAndCheck(getString(R.string.HelixBlockAllAds), HelixConfig.blockAllAds.Bool(), true);
+                } else if (position == privacyBlurRecentRow) {
+                    cell.setTextAndValueAndCheck(getString(R.string.HelixPrivacyBlurRecent), getString(R.string.HelixPrivacyBlurRecentDesc), HelixConfig.privacyBlurRecentApps.Bool(), true, true);
+                } else if (position == privacyBlurMetroRow) {
+                    cell.setTextAndCheck(getString(R.string.HelixPrivacyBlurMetro), PrivacyBlurController.isMetroBlurActive(), true);
                 } else if (position == stripExifRow) {
                     cell.setTextAndValueAndCheck(getString(R.string.HelixStripExif), getString(R.string.HelixStripExifDesc), HelixConfig.stripExifOnSend.Bool(), true, true);
                 } else if (position == cleanUrlTrackersRow) {
                     cell.setTextAndValueAndCheck(getString(R.string.HelixCleanUrls), getString(R.string.HelixCleanUrlsDesc), HelixConfig.cleanUrlTrackers.Bool(), true, false);
+                } else if (position == guardCallsRow) {
+                    cell.setTextAndCheck(getString(R.string.HelixGuardCalls), HelixConfig.guardConfirmCalls.Bool(), true);
+                } else if (position == guardShortVoiceRow) {
+                    cell.setTextAndValueAndCheck(getString(R.string.HelixGuardShortVoice), getString(R.string.HelixGuardShortVoiceDesc), HelixConfig.guardShortVoiceMs.Int() > 0, true, true);
+                } else if (position == guardMarkAllReadRow) {
+                    cell.setTextAndCheck(getString(R.string.HelixGuardMarkAllRead), HelixConfig.guardConfirmMarkAllRead.Bool(), true);
+                } else if (position == guardLeaveGroupRow) {
+                    cell.setTextAndCheck(getString(R.string.HelixGuardLeaveGroup), HelixConfig.guardConfirmLeaveGroup.Bool(), false);
+                } else if (position == editDiffRow) {
+                    cell.setTextAndValueAndCheck(getString(R.string.HelixEditDiff), getString(R.string.HelixEditDiffDesc), HelixConfig.enableEditDiff.Bool(), true, true);
                 } else if (position == contactNotesRow) {
                     cell.setTextAndValueAndCheck(getString(R.string.HelixContactNotes), getString(R.string.HelixContactNotesDesc), HelixConfig.enableContactNotes.Bool(), true, true);
                 } else if (position == profileHistoryRow) {
@@ -333,10 +480,20 @@ public class HelixFeaturesActivity extends BaseNekoSettingsActivity {
                 }
             } else if (type == TYPE_SETTINGS) {
                 TextSettingsCell cell = (TextSettingsCell) holder.itemView;
-                if (position == archiveMaxFileMbRow) {
+                if (position == archiveViewerRow) {
+                    cell.setTextAndValue(getString(R.string.HelixArchiveViewer), "", true);
+                } else if (position == archiveScheduleRow) {
+                    int count = ArchiveScheduleStore.getEntries().size();
+                    cell.setTextAndValue(getString(R.string.HelixArchiveSchedule), count > 0 ? String.valueOf(count) : "", true);
+                } else if (position == archiveMaxFileMbRow) {
                     int mb = HelixConfig.archiveMaxFileMb.Int();
                     String val = mb <= 0 ? getString(R.string.HelixArchiveMaxSizeUnlimited) : (mb + " MB");
                     cell.setTextAndValue(getString(R.string.HelixArchiveMaxSize), val, false);
+                } else if (position == whisperSettingsRow) {
+                    String model = HelixConfig.whisperModel.String();
+                    cell.setTextAndValue(getString(R.string.HelixWhisperSettings), !TextUtils.isEmpty(model) ? model : "", true);
+                } else if (position == aiLiveTranslateClearRow) {
+                    cell.setTextAndValue(getString(R.string.HelixLiveTranslateClearCache), "", true);
                 } else if (position == globalDeletedRow) {
                     cell.setTextAndValue(getString(R.string.HelixGlobalDeletedFeed), "", true);
                 } else if (position == hiddenVaultPinRow) {
@@ -346,6 +503,22 @@ public class HelixFeaturesActivity extends BaseNekoSettingsActivity {
                             ? getString(R.string.HelixVaultPinNotSet)
                             : LocaleController.formatString(R.string.HelixVaultPinActiveCount, count);
                     cell.setTextAndValue(getString(R.string.HelixVaultPinTitle), val, true);
+                } else if (position == duressPinRow) {
+                    String val = DuressPinManager.isConfigured()
+                            ? getString(R.string.HelixDuressPinConfigured)
+                            : getString(R.string.HelixDuressPinNotSet);
+                    cell.setTextAndValue(getString(R.string.HelixDuressPin), val, true);
+                } else if (position == channelAdFilterRulesRow) {
+                    int rulesCount = ChannelAdFilter.getRules().size();
+                    String val = HelixConfig.channelAdFilterEnabled.Bool() ? String.valueOf(rulesCount) : getString(R.string.AutoCheckUpdateOFF);
+                    cell.setTextAndValue(getString(R.string.HelixChannelAdFilterRules), val, true);
+                } else if (position == quickRepliesRow) {
+                    int count = QuickReplyStore.getAll().size();
+                    cell.setTextAndValue(getString(R.string.HelixQuickReplies), count > 0 ? String.valueOf(count) : "", true);
+                } else if (position == bookmarksRow) {
+                    cell.setTextAndValue(getString(R.string.HelixBookmarks), "", true);
+                } else if (position == backupRow) {
+                    cell.setTextAndValue(getString(R.string.HelixBackupTitle), ".helixbackup", true);
                 } else if (position == checkUpdatesRow) {
                     String ver = "v" + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")";
                     cell.setTextAndValue(getString(R.string.HelixCheckUpdatesNow), ver, true);
@@ -361,13 +534,38 @@ public class HelixFeaturesActivity extends BaseNekoSettingsActivity {
 
         @Override
         public int getItemViewType(int position) {
-            if (position == freedomHeaderRow || position == archiveHeaderRow || position == aiHeaderRow || position == privacyHeaderRow || position == qolHeaderRow || position == updatesHeaderRow) {
+            if (position == freedomHeaderRow
+                    || position == archiveHeaderRow
+                    || position == aiHeaderRow
+                    || position == privacyHeaderRow
+                    || position == guardsHeaderRow
+                    || position == qolHeaderRow
+                    || position == updatesHeaderRow) {
                 return TYPE_HEADER;
             }
-            if (position == freedomDividerRow || position == archiveDividerRow || position == aiDividerRow || position == privacyDividerRow || position == qolDividerRow || position == updatesDividerRow) {
+            if (position == freedomDividerRow
+                    || position == archiveDividerRow
+                    || position == aiDividerRow
+                    || position == privacyDividerRow
+                    || position == guardsDividerRow
+                    || position == qolDividerRow
+                    || position == updatesDividerRow) {
                 return TYPE_SHADOW;
             }
-            if (position == archiveMaxFileMbRow || position == globalDeletedRow || position == hiddenVaultPinRow || position == checkUpdatesRow || position == updateChannelRow) {
+            if (position == archiveViewerRow
+                    || position == archiveScheduleRow
+                    || position == archiveMaxFileMbRow
+                    || position == whisperSettingsRow
+                    || position == aiLiveTranslateClearRow
+                    || position == globalDeletedRow
+                    || position == hiddenVaultPinRow
+                    || position == duressPinRow
+                    || position == channelAdFilterRulesRow
+                    || position == quickRepliesRow
+                    || position == bookmarksRow
+                    || position == backupRow
+                    || position == checkUpdatesRow
+                    || position == updateChannelRow) {
                 return TYPE_SETTINGS;
             }
             return TYPE_CHECK;

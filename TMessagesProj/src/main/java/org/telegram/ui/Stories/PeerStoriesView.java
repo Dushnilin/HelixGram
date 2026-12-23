@@ -3806,6 +3806,8 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
             MediaController.saveFile(f.toString(), getContext(), isVideo ? 1 : 0, null, null, uri -> {
                 BulletinFactory.createSaveToGalleryBulletin(storyContainer, isVideo, resourcesProvider).show();
             });
+        } else if (currentStory.storyItem != null) {
+            app.helixgram.freedom.StorySaverHelper.saveStory(getContext(), currentAccount, currentStory.storyItem);
         } else {
             showDownloadAlert();
         }
