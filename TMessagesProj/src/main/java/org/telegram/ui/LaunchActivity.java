@@ -426,9 +426,17 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     @Override
     public Resources getResources() {
-        if (iconsAsset != super.getResources().getAssets()) {
-            customResources = new IconsResources(super.getResources());
-            iconsAsset = super.getResources().getAssets();
+        Resources base = super.getResources();
+        if (base == null || ApplicationLoader.applicationContext == null || NaConfig.INSTANCE.getIconReplacements().Int() == 0) {
+            customResources = null;
+            iconsAsset = null;
+            return base;
+        }
+        if (customResources == null || iconsAsset != base.getAssets() || !customResources.isWrapping(base)) {
+            customResources = new IconsResources(base);
+            iconsAsset = base.getAssets();
+        } else {
+            customResources.syncWith(base);
         }
         return customResources;
     }

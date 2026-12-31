@@ -483,6 +483,18 @@ public class ArchiveViewerActivity extends BaseNekoSettingsActivity {
         }
 
         @Override
+        public boolean isSupportEdgeToEdge() {
+            return true;
+        }
+
+        @Override
+        public void onInsets(int left, int top, int right, int bottom) {
+            if (fragmentView != null) {
+                fragmentView.setPadding(left, 0, right, bottom);
+            }
+        }
+
+        @Override
         public ActionBar createActionBar(Context context) {
             ActionBar bar = super.createActionBar(context);
             bar.setBackButtonImage(R.drawable.ic_ab_back);

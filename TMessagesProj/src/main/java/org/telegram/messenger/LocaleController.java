@@ -1422,9 +1422,14 @@ public class LocaleController {
             }
             changingConfiguration = true;
             Locale.setDefault(currentLocale);
-            android.content.res.Configuration config = new android.content.res.Configuration();
-            config.locale = currentLocale;
-            ApplicationLoader.applicationContext.getResources().updateConfiguration(config, ApplicationLoader.applicationContext.getResources().getDisplayMetrics());
+            Resources appResources = ApplicationLoader.applicationContext.getResources();
+            android.content.res.Configuration config = new android.content.res.Configuration(appResources.getConfiguration());
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                config.setLocale(currentLocale);
+            } else {
+                config.locale = currentLocale;
+            }
+            appResources.updateConfiguration(config, appResources.getDisplayMetrics());
             changingConfiguration = false;
             FileLog.d("applyLanguage: reloadLastFile=" + reloadLastFile + " force=" + force + " isLoadingRemote=" + isLoadingRemote);
             if (init && !isLoadingRemote && (localeInfo.isRemote() || localeInfo.isUnofficial()) && (hasMalformedCopy(pathToFile) || hasBase && hasMalformedCopy(pathToBaseFile))) {

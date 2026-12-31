@@ -7827,6 +7827,9 @@ public class Theme {
 
     public static void reloadAllResources(Context context) {
         destroyResources();
+        if (chat_msgTextPaint != null) {
+            createCommonMessageResources();
+        }
         if (chat_msgInDrawable != null) {
             chat_msgInDrawable = null;
             currentColor = 0;

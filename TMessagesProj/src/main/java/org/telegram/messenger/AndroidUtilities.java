@@ -2869,7 +2869,9 @@ public class AndroidUtilities {
             float oldDensity = density;
             density = context.getResources().getDisplayMetrics().density;
             float newDensity = density;
-            if (firstConfigurationWas && Math.abs(oldDensity - newDensity) > 0.001) {
+            boolean densityChanged = firstConfigurationWas && Math.abs(oldDensity - newDensity) > 0.001f;
+            if (densityChanged) {
+                roundMessageSize = 0;
                 Theme.reloadAllResources(context);
             }
             firstConfigurationWas = true;
@@ -3115,7 +3117,10 @@ public class AndroidUtilities {
     }
 
     public static boolean isTablet() {
-        return isTabletInternal()/* && !SharedConfig.forceDisableTabletMode*/;
+        if (NekoConfig.tabletMode.Int() != NekoConfig.TABLET_AUTO) {
+            return NekoConfig.tabletMode.Int() == NekoConfig.TABLET_ENABLE;
+        }
+        return isTabletInternal() && !SharedConfig.forceDisableTabletMode;
     }
 
     public static boolean isFold() {
